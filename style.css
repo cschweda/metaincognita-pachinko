@@ -64,6 +64,7 @@ html, body {
 
 #app {
   height: 100vh;
+  height: 100dvh; /* 100vh runs under a phone browser's toolbar */
   display: flex;
   flex-direction: column;
 }
@@ -1019,7 +1020,7 @@ main {
 }
 
 /* ---- Responsive ---- */
-@media (max-width: 999px) {
+@media (max-width: 999px) and (orientation: portrait) {
   .game-layout {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 60%) minmax(0, 1fr);
@@ -1027,6 +1028,20 @@ main {
   .stats-column {
     border-left: none;
     border-top: 1px solid var(--border);
+  }
+}
+
+/* A phone on its side has no height to spare: keep the columns side by side */
+@media (max-width: 999px) and (orientation: landscape) {
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 45%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 

@@ -187,7 +187,7 @@ export class BoardScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     this.field.update(delta);
     this.launcherDial.update(time);
-    this.lotteryDisplay.update();
+    this.lotteryDisplay.update(delta);
 
     // Mode visual overlay
     this.updateModeOverlay();

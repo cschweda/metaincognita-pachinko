@@ -103,6 +103,14 @@ describe('LauncherDial firing', () => {
     expect(launched()).toBe(0);
   });
 
+  it('keeps firing when a different finger lifts', () => {
+    const { input, run, launched } = setup();
+    input.emit('pointerdown', pointer);
+    input.emit('pointerup', { x: 10, y: 10, isDown: false });
+    run(2000, 4500);
+    expect(launched()).toBeGreaterThan(0);
+  });
+
   it('announces an empty tray at the firing rate, not every frame', () => {
     const { economy, held, run } = setup();
     economy.cashOut();

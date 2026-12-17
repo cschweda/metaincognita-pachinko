@@ -1,14 +1,19 @@
 // The simulator's whole lesson is that the house wins. This fires real balls at
 // the real board and fails if any dial setting gives the player the edge.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { simulateBoard } from '../helpers/simulateBoard';
 import { LotteryEngine } from '../../src/lottery/LotteryEngine';
 import { GameStateMachine } from '../../src/state/GameStateMachine';
 import { payoutRounds, roundDurationMs, isGateOpenAt } from '../../src/state/PayoutSchedule';
+import { resetTuning, setTuning } from '../../src/physics/PhysicsConfig';
 import { DEFAULT_TUNING } from '../../src/types/physics';
 import { bridge } from '../../src/utils/bridge';
 
-const DIAL_SETTINGS = [0.22, 0.35, 0.5, 0.65, 0.8, 1];
+// Every dial region at Normal speed, and the best one at Slow and Fast
+const CASES: [power: number, gravityY: number][] = [
+  [0.22, 0.7], [0.35, 0.7], [0.5, 0.7], [0.65, 0.7], [0.8, 0.7], [1, 0.7],
+  [0.65, 0.45], [0.65, 1],
+];
 
 /** Long-run payout seconds per spin, with fever chains included. */
 function payoutSecondsPerSpin(): { total: number; gateOpen: number } {
@@ -48,7 +53,10 @@ describe('House edge', () => {
   const payout = payoutSecondsPerSpin();
   const ballsPerSecond = 1000 / DEFAULT_TUNING.launchInterval;
 
-  it.each(DIAL_SETTINGS)('the player loses balls in the long run at dial %s', (power) => {
+  afterEach(() => resetTuning());
+
+  it.each(CASES)('the player loses balls in the long run at dial %s, gravity %s', (power, gravityY) => {
+    setTuning({ gravityY });
     const closed = simulateBoard(power, 800);
     const open = simulateBoard(power, 400, true);
     const gateGain = Math.max(0, open.returnPerBall - closed.returnPerBall);

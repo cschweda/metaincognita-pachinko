@@ -65,7 +65,9 @@ export class LauncherDial {
     });
 
     // A release outside the canvas arrives as a different event
-    const release = (): void => { this.dragPointer = null; };
+    const release = (pointer: Phaser.Input.Pointer): void => {
+      if (pointer === this.dragPointer) this.dragPointer = null;
+    };
     this.scene.input.on('pointerup', release);
     this.scene.input.on('pointerupoutside', release);
 

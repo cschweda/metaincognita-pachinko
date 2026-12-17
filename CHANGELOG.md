@@ -32,11 +32,13 @@ All notable changes to PachinkoParlor are documented here.
 - All physics tuning controls take effect immediately; only Launch Interval did before.
 - Damaged saved stats no longer stop the game from starting.
 - Red figures and chart captions meet WCAG AA contrast.
+- The jackpot flash keeps its speed on high refresh-rate screens, where it went over 3 flashes a second.
 - Switching RNG transparency off hides its last message.
 
 #### Added
 - Launcher panel with a power slider and a hold-to-fire button, for touch and keyboard.
 - `robots.txt` and a favicon.
+- Panel animations respect the reduced-motion setting.
 
 #### Hosting
 - Hashed files moved to `/static/` with permanent caching. The social card keeps its URL and can now be updated.
