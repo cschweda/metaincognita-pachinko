@@ -1,41 +1,29 @@
-import { CATEGORY_SENSOR, CATEGORY_BALL, CATEGORY_WALL } from '../utils/constants';
+import { CATEGORY_SENSOR, CATEGORY_BALL } from '../utils/constants';
+import { onBallEnter } from './onBallEnter';
+import type { CaptureBall } from './onBallEnter';
 
 export class PayoutGate {
-  private scene: Phaser.Scene;
-  private solidBody: MatterJS.BodyType;
-  private sensorBody: MatterJS.BodyType;
   private graphics: Phaser.GameObjects.Graphics;
   private isOpen = false;
   private x: number;
   private y: number;
   private width: number;
-  private onBallEntry: () => void;
   private pulseAlpha = 0;
 
   constructor(
     scene: Phaser.Scene,
     x: number, y: number, width: number,
+    capture: CaptureBall,
     onBallEntry: () => void,
   ) {
-    this.scene = scene;
     this.x = x;
     this.y = y;
     this.width = width;
-    this.onBallEntry = onBallEntry;
     this.graphics = scene.add.graphics();
 
-    // Solid body — blocks balls when gate is closed
-    this.solidBody = scene.matter.add.rectangle(x + width / 2, y, width, 6, {
-      isStatic: true,
-      collisionFilter: {
-        category: CATEGORY_WALL,
-        mask: CATEGORY_BALL,
-      },
-      label: 'payoutGateSolid',
-    });
-
-    // Sensor body — detects ball entry when gate is open
-    this.sensorBody = scene.matter.add.rectangle(x + width / 2, y + 10, width, 20, {
+    // Catches balls only while open. Closed, balls fall past it to the drain:
+    // a solid lid would be a flat shelf for them to come to rest on.
+    scene.matter.add.rectangle(x + width / 2, y + 10, width, 20, {
       isStatic: true,
       isSensor: true,
       collisionFilter: {
@@ -45,31 +33,18 @@ export class PayoutGate {
       label: 'payoutGateSensor',
     });
 
-    this.setupCollision();
-  }
-
-  private setupCollision(): void {
-    this.scene.matter.world.on('collisionstart', (event: Phaser.Physics.Matter.Events.CollisionStartEvent) => {
-      if (!this.isOpen) return;
-      for (const pair of event.pairs) {
-        const labels = [pair.bodyA.label, pair.bodyB.label];
-        if (labels.includes('payoutGateSensor') && labels.includes('ball')) {
-          this.pulseAlpha = 1;
-          this.onBallEntry();
-        }
-      }
+    onBallEnter(scene, 'payoutGateSensor', () => this.isOpen, capture, () => {
+      this.pulseAlpha = 1;
+      onBallEntry();
     });
   }
 
   open(): void {
     this.isOpen = true;
-    // Remove solid body collision so balls pass through
-    this.solidBody.collisionFilter.mask = 0;
   }
 
   close(): void {
     this.isOpen = false;
-    this.solidBody.collisionFilter.mask = CATEGORY_BALL;
   }
 
   getIsOpen(): boolean {

@@ -1,4 +1,5 @@
 import { bridge } from '../utils/bridge';
+import { GameState } from '../types/state';
 import type { SpinResult } from '../lottery/SpinResult';
 
 export interface HistoryEntry {
@@ -17,7 +18,7 @@ export class HistoryLog {
   private entries: HistoryEntry[] = [];
   private nextId = 1;
   private startTime: number;
-  private currentNet = 0;
+  private lastMode: GameState = GameState.IDLE;
 
   constructor() {
     this.startTime = Date.now();
@@ -35,9 +36,12 @@ export class HistoryLog {
     });
 
     bridge.on('mode:changed', (d) => {
+      // Every ordinary spin flips NORMAL/SPINNING; only log actual mode changes
+      if (d.mode === GameState.SPINNING || d.mode === this.lastMode) return;
+      this.lastMode = d.mode;
       this.addEntry({
         eventType: 'mode_change',
-        mode: d.to,
+        mode: d.mode,
       });
     });
 

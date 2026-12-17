@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GameStateMachine } from '../../src/state/GameStateMachine';
+import { bridge } from '../../src/utils/bridge';
 import { GameState } from '../../src/types/state';
 
 describe('GameStateMachine', () => {
@@ -218,5 +219,41 @@ describe('GameStateMachine spin lifecycle (queued spins)', () => {
     const before = jitan.getSpinsRemaining();
     sm.onSpinStart();
     expect(jitan.getSpinsRemaining()).toBe(before - 1);
+  });
+});
+
+describe('GameStateMachine display mode', () => {
+  it('reports SPINNING for an ordinary spin', () => {
+    const sm = new GameStateMachine();
+    sm.start();
+    sm.onSpinStart();
+    expect(sm.getDisplayMode()).toBe(GameState.SPINNING);
+  });
+
+  it('keeps reporting fever while a fever spin is animating', () => {
+    const sm = new GameStateMachine({ kakuhenRate: 1, oddsMultiplier: 10, spinLimit: 100 });
+    sm.start();
+    sm.onSpinStart();
+    sm.onSpinResolved(true, 1);
+    expect(sm.getDisplayMode()).toBe(GameState.PAYOUT);
+    sm.completePayoutRound();
+    sm.onSpinStart();
+    expect(sm.getState()).toBe(GameState.SPINNING);
+    expect(sm.getDisplayMode()).toBe(GameState.KAKUHEN);
+  });
+});
+
+describe('GameStateMachine payout rounds', () => {
+  it('announces rounds 2 through 10 after round 1 (regression: 1,1,2..9)', () => {
+    const sm = new GameStateMachine();
+    const rounds: number[] = [];
+    const listener = (d: { round: number }) => { rounds.push(d.round); };
+    bridge.on('payout:round', listener);
+    sm.start();
+    sm.onSpinStart();
+    sm.onSpinResolved(true, 10);
+    while (sm.completePayoutRound());
+    bridge.off('payout:round', listener);
+    expect(rounds).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 });

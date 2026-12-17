@@ -3,6 +3,6 @@ export interface SpinResult {
   jackpotType?: 'full' | 'koatari';
   reelValues: [number, number, number];
   reachType: 'none' | 'normal' | 'super' | 'premium';
-  // Phase 3 additions (stubbed)
-  triggersKakuhen?: boolean;
+  /** Odds boost this spin was judged at (10 during fever, otherwise 1). */
+  oddsMultiplier: number;
 }

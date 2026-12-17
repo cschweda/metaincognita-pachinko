@@ -37,10 +37,10 @@ canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX, clientY, b
 ## Observe
 
 - DOM ids: `#stat-power`, `#stat-remaining`, `#stat-spins`, `#stat-jackpots`,
-  `#stat-burn-rate`, `#stat-cost-hour`, `#mode-indicator`, `#spin-result-text`,
+  `#stat-burn-rate`, `#stat-cost-hour` (signed net yen), `#mode-indicator`, `#spin-result-text`,
   `.spin-log-entry`
 - Sample with `setInterval` into `window.__samples`, collect in a later evaluate call
-- Spin timing: `#mode-indicator` flips NORMAL→SPINNING at animation start;
+- Spin timing: `#mode-indicator` flips NORMAL→SPINNING at animation start (but stays FEVER/TIME in those modes);
   `#spin-result-text` / `#stat-spins` must update only when it flips back (reel stop)
 - Stats push to the DOM once per second (BoardScene fps timer) — expect ≤1s lag
 - Jackpots are 1/319 — don't try to verify payout mode live; unit tests cover it
@@ -48,4 +48,6 @@ canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX, clientY, b
 ## Gotchas
 
 - Reach animation durations: normal 3.5s, super 6s, premium 8s (`ReachSystem.ts`)
-- At ~46% power the chakker hit rate is high; balls-in-tray can trend UP (+3/entry)
+- The tray should trend DOWN at every dial setting (~0.4-0.7 balls back per ball, jackpots aside).
+  If it climbs, the board balance is broken: run `yarn test tests/board`
+- Game keys are ignored while a button, input or link has focus, and off the Game tab

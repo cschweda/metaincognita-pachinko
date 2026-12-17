@@ -38,7 +38,7 @@ export class AnalysisView {
             </div>
             <p class="chart-caption">
               ${dataPoints.length > 0
-                ? `${dataPoints.length} spins. Actual rate: ${(dataPoints[dataPoints.length - 1]!.jackpotRate * 100).toFixed(2)}% vs expected 0.31%`
+                ? `${dataPoints.length} spins. Actual rate: ${(dataPoints[dataPoints.length - 1]!.jackpotRate * 100).toFixed(2)}% vs ${(dataPoints[dataPoints.length - 1]!.expectedRate * 100).toFixed(2)}% expected from the odds you played (fever spins are 10× likelier)`
                 : 'No spins yet.'
               }
             </p>
@@ -97,12 +97,12 @@ export class AnalysisView {
   }
 
   /** Simple SVG-based convergence chart (no Chart.js dependency for Phase 4). */
-  private renderConvergenceChart(dataPoints: readonly { spin: number; jackpotRate: number }[]): string {
+  private renderConvergenceChart(dataPoints: readonly { spin: number; jackpotRate: number; expectedRate: number }[]): string {
     if (dataPoints.length < 2) return '<p class="text-dim" style="text-align:center;padding:1rem;">Need more spins for chart.</p>';
 
     const w = 500, h = 150, pad = 30;
     const maxSpin = dataPoints[dataPoints.length - 1]!.spin;
-    const maxRate = Math.max(0.01, ...dataPoints.map(d => d.jackpotRate)) * 1.5;
+    const maxRate = Math.max(0.01, ...dataPoints.map(d => Math.max(d.jackpotRate, d.expectedRate))) * 1.5;
 
     const toX = (spin: number) => pad + (spin / maxSpin) * (w - pad * 2);
     const toY = (rate: number) => h - pad - (rate / maxRate) * (h - pad * 2);
@@ -112,14 +112,17 @@ export class AnalysisView {
       `${i === 0 ? 'M' : 'L'}${toX(d.spin).toFixed(1)},${toY(d.jackpotRate).toFixed(1)}`
     ).join(' ');
 
-    // Expected rate line (1/319)
-    const expectedY = toY(1 / 319);
+    // Expected rate: flat at 1/319 until a fever boosts the odds
+    const expectedPath = dataPoints.map((d, i) =>
+      `${i === 0 ? 'M' : 'L'}${toX(d.spin).toFixed(1)},${toY(d.expectedRate).toFixed(1)}`
+    ).join(' ');
+    const expectedY = toY(dataPoints[dataPoints.length - 1]!.expectedRate);
 
     return `
       <svg viewBox="0 0 ${w} ${h}" class="chart-svg">
         <!-- Expected rate -->
-        <line x1="${pad}" y1="${expectedY}" x2="${w - pad}" y2="${expectedY}" stroke="#4ecdc4" stroke-width="1" stroke-dasharray="4,3" opacity="0.6"/>
-        <text x="${w - pad + 4}" y="${expectedY + 4}" fill="#4ecdc4" font-size="9" opacity="0.7">1/319</text>
+        <path d="${expectedPath}" fill="none" stroke="#4ecdc4" stroke-width="1" stroke-dasharray="4,3" opacity="0.6"/>
+        <text x="${w - pad + 4}" y="${expectedY + 4}" fill="#4ecdc4" font-size="9" opacity="0.7">exp.</text>
         <!-- Actual rate -->
         <path d="${actualPath}" fill="none" stroke="#dc3545" stroke-width="1.5" opacity="0.8"/>
         <!-- Axis -->

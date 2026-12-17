@@ -21,6 +21,7 @@
   --teal: #4ecdc4;
   --teal-dim: #3ba89f;
   --red: #dc3545;
+  --red-text: #ff6b6b;   /* --red is too dark for text on cards (3.6:1) */
   --red-dim: #a82835;
   --green: #28a745;
   --green-dim: #1e7e34;
@@ -63,6 +64,7 @@ html, body {
 
 #app {
   height: 100vh;
+  height: 100dvh; /* 100vh runs under a phone browser's toolbar */
   display: flex;
   flex-direction: column;
 }
@@ -161,7 +163,7 @@ main {
 .setup-disclaimer {
   margin-top: 1.5rem;
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: var(--text-dim);
 }
 
 /* ---- Top Bar ---- */
@@ -272,7 +274,7 @@ main {
 }
 
 .tab-btn:disabled {
-  color: var(--text-muted);
+  color: var(--text-dim);
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -357,7 +359,7 @@ main {
 
 .text-green { color: var(--green); }
 .text-gold { color: var(--gold); }
-.text-red { color: var(--red); }
+.text-red { color: var(--red-text); }
 .text-dim { color: var(--text-dim); }
 
 .stat-value-lg {
@@ -446,7 +448,7 @@ main {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--red);
+  color: var(--red-text);
   padding: 0.5rem 0;
   margin-top: 0.5rem;
   border: 1px solid var(--red-dim);
@@ -465,19 +467,27 @@ main {
   border-color: var(--red-dim) !important;
 }
 
-.power-bar-track {
-  height: 6px;
-  background: var(--bg-input);
-  border-radius: 3px;
-  margin-top: 0.4rem;
-  overflow: hidden;
+.launcher-power {
+  width: 100%;
+  margin: 0.5rem 0;
+  accent-color: var(--gold);
 }
 
-.power-bar-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 3px;
-  transition: width 0.1s;
+.btn-fire {
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.85rem;
+  background: var(--bg-input);
+  border-color: var(--teal-dim);
+  color: var(--teal);
+  touch-action: none; /* a hold must not become a scroll */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn-fire.active {
+  background: var(--teal-dim);
+  color: var(--bg-dark);
 }
 
 .speed-buttons {
@@ -509,7 +519,7 @@ main {
 }
 
 .stats-hint {
-  color: var(--text-muted);
+  color: var(--text-dim);
   font-size: 0.75rem;
   line-height: 1.8;
 }
@@ -531,9 +541,9 @@ main {
 .mode-normal { color: var(--text-dim); }
 .mode-spinning { color: var(--teal); border-color: var(--teal-dim); }
 .mode-payout { color: var(--gold); border-color: var(--gold-dim); background: rgba(255, 215, 0, 0.08); }
-.mode-kakuhen { color: var(--red); border-color: var(--red-dim); background: rgba(220, 53, 69, 0.08); }
+.mode-kakuhen { color: var(--red-text); border-color: var(--red-dim); background: rgba(220, 53, 69, 0.08); }
 .mode-jitan { color: var(--blue); border-color: var(--blue); }
-.mode-idle { color: var(--text-muted); }
+.mode-idle { color: var(--text-dim); }
 
 .spin-display {
   display: flex;
@@ -582,7 +592,7 @@ main {
   border-radius: 3px;
 }
 
-.log-miss { color: var(--text-muted); }
+.log-miss { color: var(--text-dim); }
 .log-reach { color: var(--teal-dim); }
 .log-jackpot { color: var(--gold); background: rgba(255, 215, 0, 0.08); }
 
@@ -606,7 +616,7 @@ main {
 }
 
 .hint-alert {
-  color: var(--red);
+  color: var(--red-text);
   font-weight: 600;
 }
 
@@ -615,7 +625,7 @@ main {
 }
 
 .hint-fever {
-  color: var(--red);
+  color: var(--red-text);
   font-weight: 700;
   animation: pulse-fever 1s ease-in-out infinite;
 }
@@ -734,7 +744,7 @@ main {
   justify-content: center;
   height: 100%;
   padding: 2rem;
-  color: var(--text-muted);
+  color: var(--text-dim);
 }
 
 .stub-view h2 {
@@ -772,7 +782,7 @@ main {
 
 .rng-jackpot { color: var(--gold); font-weight: 700; }
 .rng-reach { color: var(--teal); }
-.rng-miss { color: var(--text-muted); }
+.rng-miss { color: var(--text-dim); }
 
 /* History page */
 .history-page {
@@ -923,7 +933,7 @@ main {
 
 .chart-caption {
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: var(--text-dim);
   margin-top: 0.4rem;
 }
 
@@ -989,7 +999,7 @@ main {
 
 .chain-label {
   font-size: 0.65rem;
-  color: var(--text-muted);
+  color: var(--text-dim);
   margin-top: 2px;
 }
 
@@ -1010,12 +1020,28 @@ main {
 }
 
 /* ---- Responsive ---- */
-@media (max-width: 999px) {
+@media (max-width: 999px) and (orientation: portrait) {
   .game-layout {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 60%) minmax(0, 1fr);
   }
   .stats-column {
-    display: none; /* Phase 5 will add a mobile drawer */
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* A phone on its side has no height to spare: keep the columns side by side */
+@media (max-width: 999px) and (orientation: landscape) {
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 45%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 

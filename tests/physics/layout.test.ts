@@ -38,8 +38,11 @@ describe('Default layout', () => {
     const leftWall = layoutData.walls.find(w => w.x1 <= 35 && w.x2 <= 35);
     expect(leftWall).toBeDefined();
 
-    // Bottom wall
-    const bottomWall = layoutData.walls.find(w => w.y1 >= 980 && w.y2 >= 980);
-    expect(bottomWall).toBeDefined();
+    // Ceiling, so bounces cannot leave over the top
+    expect(layoutData.walls.find(w => w.y1 === w.y2 && w.y1 <= 0)).toBeDefined();
+  });
+
+  it('has no floor: balls must fall through to the exit zone (regression: they piled up)', () => {
+    expect(layoutData.walls.find(w => w.y1 === w.y2 && w.y1 > 0)).toBeUndefined();
   });
 });

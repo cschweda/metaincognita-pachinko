@@ -7,19 +7,25 @@ import type { BallPool } from '../physics/BallPool';
 import type { BallEconomy } from '../economy/BallEconomy';
 import { bridge } from '../utils/bridge';
 
+/** The part of HeldKeys the launcher needs. */
+export interface KeyState {
+  isHeld(code: string): boolean;
+}
+
 export class LauncherDial {
   private scene: Phaser.Scene;
   private ballPool: BallPool;
-  private economy: BallEconomy | null;
+  private economy: BallEconomy;
+  private keys: KeyState;
   private graphics: Phaser.GameObjects.Graphics;
 
   private power = 0;           // 0..1
-  private dragging = false;
+  private dragPointer: Phaser.Input.Pointer | null = null;
+  private panelFireHeld = false;
   private dialCenterX: number;
   private dialCenterY: number;
 
   private lastFireTime = 0;
-  private totalLaunched = 0;
   private lastDialAdjustTime = 0;
   private static readonly DIAL_STEP = 0.004;
   private static readonly DIAL_THROTTLE_MS = 30;
@@ -31,15 +37,11 @@ export class LauncherDial {
     return deltaY > 0 ? -LauncherDial.WHEEL_STEP : LauncherDial.WHEEL_STEP;
   }
 
-  // Keyboard state
-  private spaceKey: Phaser.Input.Keyboard.Key | null = null;
-  private leftKey: Phaser.Input.Keyboard.Key | null = null;
-  private rightKey: Phaser.Input.Keyboard.Key | null = null;
-
-  constructor(scene: Phaser.Scene, ballPool: BallPool, economy?: BallEconomy) {
+  constructor(scene: Phaser.Scene, ballPool: BallPool, economy: BallEconomy, keys: KeyState) {
     this.scene = scene;
     this.ballPool = ballPool;
-    this.economy = economy ?? null;
+    this.economy = economy;
+    this.keys = keys;
     this.graphics = scene.add.graphics();
 
     this.dialCenterX = 680;
@@ -53,69 +55,71 @@ export class LauncherDial {
       const dx = pointer.x - this.dialCenterX;
       const dy = pointer.y - this.dialCenterY;
       if (Math.sqrt(dx * dx + dy * dy) < DIAL_RADIUS * 2) {
-        this.dragging = true;
+        this.dragPointer = pointer;
       }
     });
 
     this.scene.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (!this.dragging) return;
+      if (pointer !== this.dragPointer) return;
       this.updatePowerFromPointer(pointer);
     });
 
-    this.scene.input.on('pointerup', () => {
-      this.dragging = false;
-    });
+    // A release outside the canvas arrives as a different event
+    const release = (pointer: Phaser.Input.Pointer): void => {
+      if (pointer === this.dragPointer) this.dragPointer = null;
+    };
+    this.scene.input.on('pointerup', release);
+    this.scene.input.on('pointerupoutside', release);
 
     // Phaser wheel event args: (pointer, currentlyOver, deltaX, deltaY, deltaZ)
     this.scene.input.on('wheel', (_pointer: Phaser.Input.Pointer, _over: unknown[], _deltaX: number, deltaY: number) => {
       const step = LauncherDial.wheelPowerStep(deltaY);
       if (step === 0) return;
-      this.power = Math.max(0, Math.min(1, this.power + step));
-      bridge.emit({ type: 'dial:changed', data: { power: this.power } });
+      this.setPower(this.power + step);
     });
 
-    if (this.scene.input.keyboard) {
-      this.spaceKey = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
-      this.leftKey = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
-      this.rightKey = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
-    }
+    bridge.on('launcher:power', this.onPanelPower);
+    bridge.on('launcher:hold', this.onPanelHold);
+  }
+
+  private onPanelPower = (d: { power: number }): void => this.setPower(d.power);
+  private onPanelHold = (d: { held: boolean }): void => { this.panelFireHeld = d.held; };
+
+  /** Power 0..1 for a pointer at this offset from the dial's centre. */
+  static powerFromOffset(dx: number, dy: number): number {
+    const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+    const sweep = (angle - 135 + 360) % 360;  // degrees clockwise from the 0% stop
+    if (sweep <= DIAL_MAX_ROTATION) return sweep / DIAL_MAX_ROTATION;
+    // In the gap below the dial: go to whichever stop is nearer
+    return sweep < DIAL_MAX_ROTATION + (360 - DIAL_MAX_ROTATION) / 2 ? 1 : 0;
   }
 
   private updatePowerFromPointer(pointer: Phaser.Input.Pointer): void {
-    const dx = pointer.x - this.dialCenterX;
-    const dy = pointer.y - this.dialCenterY;
-    let angle = Math.atan2(dy, dx) * (180 / Math.PI);
-    angle = ((angle + 360) % 360);
-    const mapped = (angle - 135 + 360) % 360;
-    this.power = Math.max(0, Math.min(1, mapped / DIAL_MAX_ROTATION));
-    bridge.emit({ type: 'dial:changed', data: { power: this.power } });
+    this.setPower(LauncherDial.powerFromOffset(pointer.x - this.dialCenterX, pointer.y - this.dialCenterY));
   }
 
   update(time: number): void {
     // Throttled keyboard input
     const now = performance.now();
     if (now - this.lastDialAdjustTime >= LauncherDial.DIAL_THROTTLE_MS) {
-      if (this.leftKey?.isDown) {
-        this.power = Math.max(0, this.power - LauncherDial.DIAL_STEP);
-        bridge.emit({ type: 'dial:changed', data: { power: this.power } });
-        this.lastDialAdjustTime = now;
-      }
-      if (this.rightKey?.isDown) {
-        this.power = Math.min(1, this.power + LauncherDial.DIAL_STEP);
-        bridge.emit({ type: 'dial:changed', data: { power: this.power } });
+      const direction = (this.keys.isHeld('ArrowRight') ? 1 : 0) - (this.keys.isHeld('ArrowLeft') ? 1 : 0);
+      if (direction !== 0) {
+        this.setPower(this.power + direction * LauncherDial.DIAL_STEP);
         this.lastDialAdjustTime = now;
       }
     }
 
-    // Fire only when explicitly held: Space key OR actively dragging the dial
-    const canFire = this.economy ? this.economy.canLaunch() : true;
-    const holdingFire = (this.spaceKey?.isDown || this.dragging) && this.power > DEAD_ZONE_THRESHOLD;
+    // A cancelled touch or lost mouse may never send a release event
+    if (this.dragPointer && !this.dragPointer.isDown) this.dragPointer = null;
+
+    // Fire only when explicitly held: Space, the panel's fire button, or dragging the dial
+    const holdingFire = (this.keys.isHeld('Space') || this.panelFireHeld || this.dragPointer !== null) && this.power > DEAD_ZONE_THRESHOLD;
 
     const interval = getTuning().launchInterval;
     if (holdingFire && (time - this.lastFireTime) > interval) {
-      if (canFire) {
+      this.lastFireTime = time;
+      if (this.economy.canLaunch()) {
         this.fireBall();
-        this.lastFireTime = time;
       } else {
         bridge.emit({ type: 'economy:empty' });
       }
@@ -145,12 +149,9 @@ export class LauncherDial {
 
     // Don't deduct a ball the pool can't physically spawn
     if (!this.ballPool.hasCapacity()) return;
-    if (this.economy && !this.economy.launch()) return;
+    if (!this.economy.launch()) return;
 
-    const ball = this.ballPool.spawn(spawnX, spawnY, vx, vy);
-    if (ball) {
-      this.totalLaunched++;
-    }
+    this.ballPool.spawn(spawnX, spawnY, vx, vy);
   }
 
   private render(): void {
@@ -182,10 +183,6 @@ export class LauncherDial {
   }
 
   getPower(): number { return this.power; }
-  getTotalLaunched(): number { return this.totalLaunched; }
-  getBallsRemaining(): number {
-    return this.economy ? this.economy.getState().ballsOwned : 0;
-  }
 
   setPower(value: number): void {
     this.power = Math.max(0, Math.min(1, value));
@@ -193,6 +190,8 @@ export class LauncherDial {
   }
 
   destroy(): void {
+    bridge.off('launcher:power', this.onPanelPower);
+    bridge.off('launcher:hold', this.onPanelHold);
     this.graphics.destroy();
   }
 }

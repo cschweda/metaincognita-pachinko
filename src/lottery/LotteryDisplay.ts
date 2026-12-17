@@ -174,8 +174,8 @@ export class LotteryDisplay {
 
   // ---- Attract mode (startup animation) ----
 
-  private updateAttract(): void {
-    this.attractTimer += 16;
+  private updateAttract(deltaMs: number): void {
+    this.attractTimer += deltaMs;
 
     // Phase 0: all 8s dim → bright (0-1500ms)
     if (this.attractTimer < 1500) {
@@ -234,8 +234,6 @@ export class LotteryDisplay {
     const reelWidth = this.width / 3;
     const cy = this.height / 2 - 8;
 
-    this.idleTimer += 16;
-
     // Each reel slowly cycles through digits at different speeds, very dim
     // Creates a lazy "slot machine waiting for you" feel
     const speeds = [2200, 2800, 3400]; // ms per full cycle, staggered
@@ -281,13 +279,15 @@ export class LotteryDisplay {
     this.reelColors = [0x00ffcc, 0x00ffcc, 0x00ffcc];
   }
 
-  update(): void {
+  /** Timers follow elapsed time, not frames, so a 120Hz screen does not flash twice as fast. */
+  update(deltaMs: number): void {
     if (this.displayState === 'attract') {
-      this.updateAttract();
+      this.updateAttract(deltaMs);
       return;
     }
 
     if (this.displayState === 'idle') {
+      this.idleTimer += deltaMs;
       this.renderIdleState();
       return;
     }
@@ -350,7 +350,7 @@ export class LotteryDisplay {
     // Resolved state: jackpot flash or non-jackpot brief hold
     if (this.displayState === 'resolved') {
       if (this.currentResult?.isJackpot) {
-        this.flashTimer += 16;
+        this.flashTimer += deltaMs;
         const flash = Math.sin(this.flashTimer * 0.012) > 0;
         const color = flash ? 0xffd700 : 0xff6600;
         this.reelColors = [color, color, color];
