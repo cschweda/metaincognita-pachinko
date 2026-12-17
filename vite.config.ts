@@ -4,6 +4,8 @@ export default defineConfig({
   base: '/',
   build: {
     outDir: 'dist',
+    // Separate from public/assets/: netlify.toml caches this folder forever
+    assetsDir: 'static',
     sourcemap: false,
     target: 'es2020',
     rollupOptions: {

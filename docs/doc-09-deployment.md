@@ -26,15 +26,12 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "20"    # Pinned to 20.x LTS (matches Doc 00 tech stack)
+  NODE_VERSION = "24"
 
-# SPA redirect — all routes serve index.html
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# No SPA redirect: views are not routes, so / is the only page. A catch-all
+# would answer missing files with index.html and a 200.
 
-# Security headers (see Doc 06 for rationale)
+# Security headers
 [[headers]]
   for = "/*"
   [headers.values]
@@ -42,11 +39,12 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'"
 
-# Cache static assets aggressively
+# Vite's output carries a content hash in each filename, so it never changes.
+# public/assets/ (the social card) has fixed names and keeps the default cache.
 [[headers]]
-  for = "/assets/*"
+  for = "/static/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 ```
