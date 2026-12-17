@@ -1,22 +1,22 @@
 import { CATEGORY_SENSOR, CATEGORY_BALL } from '../utils/constants';
 import { bridge } from '../utils/bridge';
+import { onBallEnter } from './onBallEnter';
+import type { CaptureBall } from './onBallEnter';
 
 export class StartChakker {
   private scene: Phaser.Scene;
-  private sensor!: MatterJS.BodyType;
   private graphics: Phaser.GameObjects.Graphics;
   private x: number;
   private y: number;
   private width: number;
   private height: number;
   private pulseAlpha = 0;
-  private hitCount = 0;
-  private onBallEntry: () => void;
   private floatingTexts: { text: Phaser.GameObjects.Text; startTime: number }[] = [];
 
   constructor(
     scene: Phaser.Scene,
     x: number, y: number, width: number, height: number,
+    capture: CaptureBall,
     onBallEntry: () => void,
   ) {
     this.scene = scene;
@@ -24,14 +24,18 @@ export class StartChakker {
     this.y = y;
     this.width = width;
     this.height = height;
-    this.onBallEntry = onBallEntry;
     this.graphics = scene.add.graphics();
     this.createSensor();
-    this.setupCollision();
+    onBallEnter(scene, 'startChakker', () => true, capture, () => {
+      this.pulseAlpha = 1.0;
+      bridge.emit({ type: 'ball:chakker' });
+      onBallEntry();
+      this.showFloatingText();
+    });
   }
 
   private createSensor(): void {
-    this.sensor = this.scene.matter.add.rectangle(
+    this.scene.matter.add.rectangle(
       this.x + this.width / 2,
       this.y + this.height / 2,
       this.width,
@@ -46,21 +50,6 @@ export class StartChakker {
         label: 'startChakker',
       },
     );
-  }
-
-  private setupCollision(): void {
-    this.scene.matter.world.on('collisionstart', (event: Phaser.Physics.Matter.Events.CollisionStartEvent) => {
-      for (const pair of event.pairs) {
-        const labels = [pair.bodyA.label, pair.bodyB.label];
-        if (labels.includes('startChakker') && labels.includes('ball')) {
-          this.pulseAlpha = 1.0;
-          this.hitCount++;
-          bridge.emit({ type: 'ball:chakker' });
-          this.onBallEntry();
-          this.showFloatingText();
-        }
-      }
-    });
   }
 
   private showFloatingText(): void {

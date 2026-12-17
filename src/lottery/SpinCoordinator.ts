@@ -2,10 +2,9 @@ import type { SpinResult } from './SpinResult';
 import type { LotteryEngine } from './LotteryEngine';
 import type { GameStateMachine } from '../state/GameStateMachine';
 import type { BallEconomy } from '../economy/BallEconomy';
+import { payoutRounds } from '../state/PayoutSchedule';
+import type { JackpotType } from '../state/PayoutSchedule';
 import { bridge } from '../utils/bridge';
-
-const PAYOUT_ROUNDS_FULL = 10;
-const PAYOUT_ROUNDS_KOATARI = 2;
 
 /** The rendering surface the coordinator drives (implemented by LotteryDisplay). */
 export interface SpinDisplay {
@@ -27,15 +26,15 @@ export class SpinCoordinator {
     private readonly stateMachine: GameStateMachine,
     private readonly display: SpinDisplay,
     private readonly economy: BallEconomy,
-    private readonly onJackpot: (jackpotType: 'full' | 'koatari') => void,
+    private readonly onJackpot: (jackpotType: JackpotType) => void,
   ) {}
 
   /**
-   * Ball entered the chakker: the RNG decides the outcome now, at current
-   * odds. Returns false when the 4-spin reserve queue is full.
+   * Ball entered the chakker: it draws its random number now. Returns false
+   * when the 4-spin reserve queue is full.
    */
   queueSpin(): boolean {
-    const queued = this.engine.queueSpin(this.stateMachine.getOddsMultiplier());
+    const queued = this.engine.queueSpin();
     this.tryStartNext();
     return queued;
   }
@@ -50,7 +49,7 @@ export class SpinCoordinator {
     if (this.display.isAnimating()) return;
     if (!this.stateMachine.onSpinStart()) return;
 
-    const result = this.engine.dequeue()!;
+    const result = this.engine.dequeue(this.stateMachine.getOddsMultiplier())!;
     bridge.emit({ type: 'spin:started', data: result });
     this.display.startSpin(
       result,
@@ -60,13 +59,12 @@ export class SpinCoordinator {
   }
 
   private resolveSpin(result: SpinResult): void {
-    this.economy.recordSpin(result.isJackpot, result.reachType !== 'none');
+    this.economy.recordSpin(result.isJackpot, result.reachType !== 'none', result.oddsMultiplier);
     bridge.emit({ type: 'spin:result', data: result });
 
     if (result.isJackpot) {
       const jackpotType = result.jackpotType ?? 'full';
-      const rounds = jackpotType === 'koatari' ? PAYOUT_ROUNDS_KOATARI : PAYOUT_ROUNDS_FULL;
-      this.stateMachine.onSpinResolved(true, rounds);
+      this.stateMachine.onSpinResolved(true, payoutRounds(jackpotType));
       this.onJackpot(jackpotType);
     } else {
       this.stateMachine.onSpinResolved(false, 0);

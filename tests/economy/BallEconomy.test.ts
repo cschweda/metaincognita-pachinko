@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { BallEconomy } from '../../src/economy/BallEconomy';
 import { bridge } from '../../src/utils/bridge';
 
@@ -108,4 +108,76 @@ describe('BallEconomy', () => {
     expect(s.ballsLost).toBe(50);
     expect(s.ballsWon).toBe(28);
   });
+});
+
+describe('BallEconomy cash out', () => {
+  it('credits the exchanged yen to the balance (regression: the money vanished)', () => {
+    const eco = new BallEconomy();
+    expect(eco.cashOut()).toBe(625);
+    expect(eco.getState().ballsOwned).toBe(0);
+    expect(eco.getBalance()).toBe(9625);
+  });
+
+  it('leaves net P&L unchanged', () => {
+    const eco = new BallEconomy();
+    const before = eco.getStats().netYen;
+    eco.cashOut();
+    expect(eco.getStats().netYen).toBe(before);
+    expect(before).toBe(-375);
+  });
+
+  it('cashed-out yen can buy more balls', () => {
+    const eco = new BallEconomy();
+    for (let i = 0; i < 9; i++) eco.purchaseBalls();
+    expect(eco.canPurchase()).toBe(false);
+    eco.cashOut();
+    expect(eco.purchaseBalls()).toBe(true);
+  });
+});
+
+describe('BallEconomy statistics', () => {
+  it('longest drought includes the drought still running', () => {
+    const eco = new BallEconomy();
+    for (let i = 0; i < 500; i++) eco.recordSpin(false, false);
+    expect(eco.getStats().longestDrought).toBe(500);
+    eco.recordSpin(true, false);
+    expect(eco.getStats().currentDrought).toBe(0);
+    expect(eco.getStats().longestDrought).toBe(500);
+  });
+
+  it('expected jackpot rate reflects boosted fever odds', () => {
+    const eco = new BallEconomy();
+    eco.recordSpin(false, false, 1);
+    eco.recordSpin(false, false, 10);
+    expect(eco.getStats().expectedJackpotRate).toBeCloseTo(11 / 319 / 2);
+  });
+
+  it('net burn rate subtracts balls won', () => {
+    vi.useFakeTimers();
+    try {
+      const eco = new BallEconomy();
+      for (let i = 0; i < 10; i++) { eco.launch(); eco.lose(); }
+      eco.awardBalls(4);
+      vi.advanceTimersByTime(60_000);
+      expect(eco.getStats().burnRate).toBe(10);
+      expect(eco.getStats().netBurnRate).toBe(6);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('BallEconomy saved lifetime stats', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(['null', '{}', '[]', '"x"', '{"spins":"9","sessions":null}', 'not json'])(
+    'falls back to zeros for unusable data: %s',
+    (raw) => {
+      vi.stubGlobal('localStorage', { getItem: () => raw, setItem: () => undefined });
+      const stats = new BallEconomy().getStats();
+      expect(stats.lifetimeSessions).toBe(1);
+      expect(stats.lifetimeSpins).toBe(0);
+      expect(stats.lifetimeYenSpent).toBe(1000);
+    },
+  );
 });

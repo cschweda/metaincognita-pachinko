@@ -4,8 +4,9 @@ import {
 } from '../utils/constants';
 import { getTuning } from './PhysicsConfig';
 import { bridge } from '../utils/bridge';
+import type { GameEventMap } from '../utils/bridge';
 
-const MAX_BALL_LIFETIME_MS = 12000;  // Despawn balls stuck for more than 12 seconds
+const MAX_BALL_LIFETIME_MS = 30000;  // Safety net: balls should drain long before this
 const STUCK_SPEED_THRESHOLD = 0.15;  // Below this speed, ball is considered stuck
 const STUCK_CHECK_INTERVAL_MS = 2000; // Check every 2 seconds
 const NUDGE_FORCE = 0.0005;           // Gentle nudge to dislodge
@@ -13,14 +14,21 @@ const NUDGE_FORCE = 0.0005;           // Gentle nudge to dislodge
 interface PooledBall {
   body: MatterJS.BodyType;
   active: boolean;
+  captured: boolean;       // Swallowed by a pocket, removed on the next update
   spawnTime: number;
   lastMovingTime: number;  // Last time the ball was moving at reasonable speed
+}
+
+function ballMask(): number {
+  const mask = CATEGORY_PIN | CATEGORY_WALL | CATEGORY_GATE | CATEGORY_SENSOR;
+  return getTuning().ballToBallCollisions ? mask | CATEGORY_BALL : mask;
 }
 
 export class BallPool {
   private scene: Phaser.Scene;
   private pool: PooledBall[] = [];
   private graphics: Phaser.GameObjects.Graphics;
+  private clock = 0;  // ms of play, so a hidden tab does not age the balls
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -29,28 +37,18 @@ export class BallPool {
   }
 
   private initPool(): void {
-    const tuning = getTuning();
     for (let i = 0; i < MAX_BALLS; i++) {
-      const baseMask = CATEGORY_PIN | CATEGORY_WALL | CATEGORY_GATE | CATEGORY_SENSOR;
-      const collisionMask = tuning.ballToBallCollisions
-        ? baseMask | CATEGORY_BALL
-        : baseMask;
-
       const body = this.scene.matter.add.circle(-100, -100, BALL_RADIUS, {
-        restitution: tuning.ballRestitution,
-        friction: tuning.ballFriction,
-        frictionAir: tuning.ballFrictionAir,
-        density: tuning.ballDensity,
         collisionFilter: {
           category: CATEGORY_BALL,
-          mask: collisionMask,
+          mask: ballMask(),
         },
         label: 'ball',
       });
 
       // Start inactive (off-screen, sleeping)
       this.scene.matter.body.setStatic(body, true);
-      this.pool.push({ body, active: false, spawnTime: 0, lastMovingTime: 0 });
+      this.pool.push({ body, active: false, captured: false, spawnTime: 0, lastMovingTime: 0 });
     }
   }
 
@@ -63,9 +61,11 @@ export class BallPool {
     if (!slot) return null;
 
     slot.active = true;
-    slot.spawnTime = Date.now();
-    slot.lastMovingTime = Date.now();
+    slot.captured = false;
+    slot.spawnTime = this.clock;
+    slot.lastMovingTime = this.clock;
     this.scene.matter.body.setStatic(slot.body, false);
+    this.tuneBall(slot.body);
     this.scene.matter.body.setPosition(slot.body, { x, y });
     this.scene.matter.body.setVelocity(slot.body, { x: velocityX, y: velocityY });
     this.scene.matter.body.setAngularVelocity(slot.body, 0);
@@ -74,32 +74,45 @@ export class BallPool {
     return slot.body;
   }
 
-  despawn(body: MatterJS.BodyType): void {
+  /**
+   * A pocket swallows this ball. Returns false if it is already gone, so two
+   * sensors touched in the same step cannot both pay. The body leaves the board
+   * on the next update, because this runs inside Matter's collision pass.
+   */
+  capture(body: MatterJS.BodyType): boolean {
     const slot = this.pool.find(b => b.body === body);
-    if (!slot || !slot.active) return;
+    if (!slot || !slot.active || slot.captured) return false;
+    slot.captured = true;
+    return true;
+  }
 
+  private despawn(slot: PooledBall, reason: GameEventMap['ball:lost']['reason']): void {
     slot.active = false;
     this.scene.matter.body.setStatic(slot.body, true);
     this.scene.matter.body.setPosition(slot.body, { x: -100, y: -100 });
     this.scene.matter.body.setVelocity(slot.body, { x: 0, y: 0 });
 
-    bridge.emit({ type: 'ball:lost' });
+    bridge.emit({ type: 'ball:lost', data: { reason } });
   }
 
-  update(): void {
-    const now = Date.now();
+  update(deltaMs: number): void {
+    this.clock += deltaMs;
+    const now = this.clock;
 
     for (const slot of this.pool) {
       if (!slot.active) continue;
 
-      // Despawn balls that exited the bottom
-      if (slot.body.position.y > EXIT_ZONE_Y) {
-        this.despawn(slot.body);
+      if (slot.captured) {
+        this.despawn(slot, 'captured');
         continue;
       }
-      // Despawn balls that escaped left/right
+      if (slot.body.position.y > EXIT_ZONE_Y) {
+        this.despawn(slot, 'drained');
+        continue;
+      }
+      // Escaped through a wall
       if (slot.body.position.x < -50 || slot.body.position.x > 850) {
-        this.despawn(slot.body);
+        this.despawn(slot, 'rescued');
         continue;
       }
       // Track ball movement — if moving, update lastMovingTime
@@ -113,7 +126,7 @@ export class BallPool {
 
       // If ball has been nearly stationary for 2+ seconds, nudge it
       const stuckDuration = now - slot.lastMovingTime;
-      if (stuckDuration > STUCK_CHECK_INTERVAL_MS && stuckDuration < MAX_BALL_LIFETIME_MS) {
+      if (stuckDuration > STUCK_CHECK_INTERVAL_MS) {
         // Random nudge direction, biased downward
         const nudgeX = (Math.random() - 0.5) * NUDGE_FORCE * 2;
         const nudgeY = NUDGE_FORCE + Math.random() * NUDGE_FORCE;
@@ -123,7 +136,7 @@ export class BallPool {
 
       // Despawn balls stuck too long (prevents pool exhaustion)
       if (now - slot.spawnTime > MAX_BALL_LIFETIME_MS) {
-        this.despawn(slot.body);
+        this.despawn(slot, 'rescued');
         continue;
       }
     }
@@ -151,15 +164,20 @@ export class BallPool {
     return this.pool.filter(b => b.active).length;
   }
 
-  updateBallToBallCollisions(enabled: boolean): void {
-    const baseMask = CATEGORY_PIN | CATEGORY_WALL | CATEGORY_GATE | CATEGORY_SENSOR;
-    const mask = enabled
-      ? baseMask | CATEGORY_BALL
-      : baseMask;
-
+  /** Apply the current tuning to balls in play. Idle ones pick it up when launched. */
+  applyTuning(): void {
     for (const slot of this.pool) {
-      slot.body.collisionFilter.mask = mask;
+      if (slot.active) this.tuneBall(slot.body);
     }
+  }
+
+  private tuneBall(body: MatterJS.BodyType): void {
+    const tuning = getTuning();
+    body.restitution = tuning.ballRestitution;
+    body.friction = tuning.ballFriction;
+    body.frictionAir = tuning.ballFrictionAir;
+    this.scene.matter.body.setDensity(body, tuning.ballDensity);
+    body.collisionFilter.mask = ballMask();
   }
 
   destroy(): void {

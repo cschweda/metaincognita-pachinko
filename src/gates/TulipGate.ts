@@ -1,60 +1,48 @@
 import { CATEGORY_SENSOR, CATEGORY_BALL } from '../utils/constants';
+import { onBallEnter } from './onBallEnter';
+import type { CaptureBall } from './onBallEnter';
+
+// Spread wings catch more balls than folded ones
+const CLOSED_WIDTH = 4;
+const OPEN_WIDTH = 18;
 
 export class TulipGate {
-  private scene: Phaser.Scene;
   private graphics: Phaser.GameObjects.Graphics;
   private isOpen = false;
   private x: number;
   private y: number;
-  private toggleTimer = 0;
   private onToggle: (isOpen: boolean) => void;
   private linkedTulip: TulipGate | null = null;
 
   constructor(
     scene: Phaser.Scene,
     x: number, y: number,
+    capture: CaptureBall,
     onToggle: (isOpen: boolean) => void,
   ) {
-    this.scene = scene;
     this.x = x;
     this.y = y;
     this.onToggle = onToggle;
     this.graphics = scene.add.graphics();
 
-    // Sensor — detects ball entry
-    scene.matter.add.rectangle(x, y, 18, 14, {
+    this.addSensor(scene, 'closed', CLOSED_WIDTH, capture);
+    this.addSensor(scene, 'open', OPEN_WIDTH, capture);
+  }
+
+  private addSensor(scene: Phaser.Scene, state: 'open' | 'closed', width: number, capture: CaptureBall): void {
+    const label = `tulip_${state}_${this.x}_${this.y}`;
+    scene.matter.add.rectangle(this.x, this.y, width, 14, {
       isStatic: true,
       isSensor: true,
       collisionFilter: {
         category: CATEGORY_SENSOR,
         mask: CATEGORY_BALL,
       },
-      label: `tulip_${x}_${y}`,
+      label,
     });
-
-    this.setupCollision();
-  }
-
-  private setupCollision(): void {
-    const label = `tulip_${this.x}_${this.y}`;
-    this.scene.matter.world.on('collisionstart', (event: Phaser.Physics.Matter.Events.CollisionStartEvent) => {
-      for (const pair of event.pairs) {
-        const labels = [pair.bodyA.label, pair.bodyB.label];
-        if (labels.includes(label) && labels.includes('ball')) {
-          // Debounce — don't toggle more than once per 500ms
-          const now = Date.now();
-          if (now - this.toggleTimer < 500) return;
-          this.toggleTimer = now;
-
-          this.isOpen = !this.isOpen;
-          this.onToggle(this.isOpen);
-
-          // Trigger linked tulip (chain reaction)
-          if (this.linkedTulip) {
-            this.linkedTulip.forceToggle();
-          }
-        }
-      }
+    onBallEnter(scene, label, () => this.isOpen === (state === 'open'), capture, () => {
+      this.forceToggle();
+      this.linkedTulip?.forceToggle();
     });
   }
 

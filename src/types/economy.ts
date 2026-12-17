@@ -11,20 +11,23 @@ export interface SessionStats {
   ballsPurchased: number;      // total balls bought
   yenSpent: number;            // total virtual yen spent (ballsPurchased * 4)
   yenValue: number;            // current ball value at exchange rate (ballsOwned * 2.5)
-  netYen: number;              // yenValue - yenSpent
+  yenCashedOut: number;        // yen received for exchanged balls
+  netYen: number;              // yenValue + yenCashedOut - yenSpent
 
   // Lottery
   totalSpins: number;
   totalJackpots: number;
   totalReaches: number;
   jackpotRate: number;         // totalJackpots / totalSpins
-  longestDrought: number;      // max spins between jackpots
+  expectedJackpotRate: number; // mean of the odds in force on each spin played
+  longestDrought: number;      // most spins without a jackpot, including the current run
   currentDrought: number;      // spins since last jackpot
 
   // Timing
   sessionStartTime: number;    // ms timestamp
   sessionDuration: number;     // ms elapsed
   burnRate: number;            // balls lost per minute (rolling)
+  netBurnRate: number;         // balls lost minus balls won, per minute (negative = gaining)
 
   // Mode tracking
   kakuhenOddsMultiplier?: number;

@@ -2,6 +2,7 @@ import { SetupView } from './SetupView';
 import { GameView } from './GameView';
 import { HistoryView } from './HistoryView';
 import { AnalysisView } from './AnalysisView';
+import { releaseFocusAfterPointer } from '../ui/releaseFocus';
 import { TopBar } from '../ui/TopBar';
 import { HistoryLog } from '../stats/HistoryLog';
 import { SessionTracker } from '../stats/SessionTracker';
@@ -41,6 +42,9 @@ export class ViewManager {
     this.gameView = new GameView(gameEl);
     this.historyView = new HistoryView(historyEl, this.historyLog);
     this.analysisView = new AnalysisView(analysisEl, this.sessionTracker);
+
+    releaseFocusAfterPointer(topBarEl);
+    releaseFocusAfterPointer(gameEl);
 
     this.showView('setup');
   }

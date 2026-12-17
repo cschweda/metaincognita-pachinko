@@ -1,7 +1,14 @@
 import { bridge } from '../utils/bridge';
+import { JACKPOT_ODDS } from '../utils/constants';
 import type { SpinResult } from '../lottery/SpinResult';
 import type { SessionStats } from '../types/economy';
-import { PURCHASE_BATCH_SIZE, PURCHASE_BATCH_COST, STARTING_BALANCE_YEN, BALL_EXCHANGE_YEN } from '../types/economy';
+import { PURCHASE_BATCH_SIZE, PURCHASE_BATCH_COST, STARTING_BALANCE_YEN, BALL_COST_YEN, BALL_EXCHANGE_YEN } from '../types/economy';
+
+/** ¥ amount with its sign in front: −¥53, +¥1,200, ¥0. */
+function signedYen(yen: number): string {
+  const sign = yen < 0 ? '−' : yen > 0 ? '+' : '';
+  return `${sign}¥${Math.abs(yen).toLocaleString()}`;
+}
 
 export class StatsColumn {
   private container: HTMLElement;
@@ -22,12 +29,14 @@ export class StatsColumn {
   // Economy stats (updated via bridge)
   private stats: Partial<SessionStats> = {};
   private rngTransparency = false;
+  private flashInterval: ReturnType<typeof setInterval> | null = null;
 
   constructor(container: HTMLElement) {
     this.container = container;
     this.render();
     this.subscribe();
     this.bindButtons();
+    this.update();
   }
 
   private subscribe(): void {
@@ -70,11 +79,11 @@ export class StatsColumn {
       if (!rngEl) return;
       rngEl.style.display = 'block';
       if (r.isJackpot) {
-        rngEl.innerHTML = `<span class="rng-jackpot">Next: JACKPOT (${r.jackpotType})</span>`;
+        rngEl.innerHTML = `<span class="rng-jackpot">This spin: JACKPOT (${r.jackpotType})</span>`;
       } else if (r.reachType !== 'none') {
-        rngEl.innerHTML = `<span class="rng-reach">Next: NO JACKPOT (${r.reachType} reach)</span>`;
+        rngEl.innerHTML = `<span class="rng-reach">This spin: NO JACKPOT (${r.reachType} reach)</span>`;
       } else {
-        rngEl.innerHTML = `<span class="rng-miss">Next: NO JACKPOT</span>`;
+        rngEl.innerHTML = `<span class="rng-miss">This spin: NO JACKPOT</span>`;
       }
     });
 
@@ -86,7 +95,7 @@ export class StatsColumn {
     });
 
     bridge.on('mode:changed', (d) => {
-      this.currentMode = d.to;
+      this.currentMode = d.mode;
       this.update();
     });
 
@@ -108,6 +117,17 @@ export class StatsColumn {
 
   private render(): void {
     this.container.innerHTML = `
+      <!-- Launcher: works by touch, mouse or keyboard without the canvas dial -->
+      <div class="stats-card" id="launcher-card">
+        <h3 class="stats-card-title">Launcher</h3>
+        <div class="stat-row">
+          <label class="stat-label" for="launcher-power">Dial power</label>
+          <span class="stat-value" id="stat-power">0%</span>
+        </div>
+        <input type="range" class="launcher-power" id="launcher-power" min="0" max="100" step="1" value="0">
+        <button class="btn-small btn-fire" id="btn-fire">Hold to fire</button>
+      </div>
+
       <!-- Bankroll -->
       <div class="stats-card" id="balls-card">
         <h3 class="stats-card-title">Bankroll</h3>
@@ -211,7 +231,7 @@ export class StatsColumn {
           <span class="stat-value" id="stat-jp-rate">--</span>
         </div>
         <div class="stat-row">
-          <span class="stat-label">Expected (1/319)</span>
+          <span class="stat-label" title="1/319 normally, 1/32 during fever, averaged over the spins you played">Expected rate</span>
           <span class="stat-value text-dim" id="stat-expected-rate">0.31%</span>
         </div>
         <div class="stat-row">
@@ -231,7 +251,7 @@ export class StatsColumn {
           <span class="stat-value" id="stat-burn-rate">-- balls/min</span>
         </div>
         <div class="stat-row">
-          <span class="stat-label">Cost/hour</span>
+          <span class="stat-label" title="Balls lost minus balls won, over the last two minutes">Net/hour</span>
           <span class="stat-value" id="stat-cost-hour">--</span>
         </div>
         <div class="stat-row">
@@ -277,18 +297,6 @@ export class StatsColumn {
         <div id="rng-preview" class="rng-preview" style="display: none;"></div>
       </div>
 
-      <!-- Launcher -->
-      <div class="stats-card">
-        <h3 class="stats-card-title">Launcher</h3>
-        <div class="stat-row">
-          <span class="stat-label">Dial power</span>
-          <span class="stat-value" id="stat-power">0%</span>
-        </div>
-        <div class="power-bar-track">
-          <div class="power-bar-fill" id="power-bar"></div>
-        </div>
-      </div>
-
       <!-- Speed -->
       <div class="stats-card">
         <h3 class="stats-card-title">Speed</h3>
@@ -323,8 +331,8 @@ export class StatsColumn {
   private bindButtons(): void {
     // Buy balls
     this.container.querySelector('#btn-buy')?.addEventListener('click', () => {
-      bridge.emit({ type: 'economy:purchase' });
       this.isEmpty = false;
+      bridge.emit({ type: 'economy:purchase' });
     });
 
     // Cash out
@@ -337,9 +345,19 @@ export class StatsColumn {
       bridge.emit({ type: 'toggle:heatmap' });
     });
 
+    // Launcher
+    this.container.querySelector('#launcher-power')?.addEventListener('input', (e) => {
+      const power = Number((e.target as HTMLInputElement).value) / 100;
+      bridge.emit({ type: 'launcher:power', data: { power } });
+    });
+    this.bindFireButton(this.container.querySelector('#btn-fire') as HTMLButtonElement);
+
     // RNG transparency toggle
     this.container.querySelector('#toggle-rng')?.addEventListener('change', (e) => {
       this.rngTransparency = (e.target as HTMLInputElement).checked;
+      if (!this.rngTransparency) {
+        (this.container.querySelector('#rng-preview') as HTMLElement).style.display = 'none';
+      }
     });
 
     // Speed buttons
@@ -351,6 +369,25 @@ export class StatsColumn {
         btn.classList.add('active');
       });
     });
+  }
+
+  private bindFireButton(button: HTMLButtonElement): void {
+    let held = false;
+    const hold = (next: boolean) => {
+      if (held === next) return;
+      held = next;
+      button.classList.toggle('active', held);
+      bridge.emit({ type: 'launcher:hold', data: { held } });
+    };
+    const isPress = (e: KeyboardEvent) => e.code === 'Space' || e.code === 'Enter';
+
+    button.addEventListener('pointerdown', () => hold(true));
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) {
+      button.addEventListener(type, () => hold(false));
+    }
+    button.addEventListener('keydown', (e) => { if (isPress(e)) { e.preventDefault(); hold(true); } });
+    button.addEventListener('keyup', (e) => { if (isPress(e)) hold(false); });
+    button.addEventListener('contextmenu', (e) => e.preventDefault()); // long-press on touch
   }
 
   private update(): void {
@@ -382,16 +419,17 @@ export class StatsColumn {
 
     // Economy stats — pull from stats object when available
     const yenSpent = this.stats.yenSpent ?? PURCHASE_BATCH_COST;
-    const balance = STARTING_BALANCE_YEN - yenSpent;
+    const yenCashedOut = this.stats.yenCashedOut ?? 0;
+    const balance = STARTING_BALANCE_YEN - yenSpent + yenCashedOut;
     const cashoutValue = Math.floor(this.ballsOwned * BALL_EXCHANGE_YEN);
-    const netYen = cashoutValue - yenSpent;
+    const netYen = cashoutValue + yenCashedOut - yenSpent;
 
     set('stat-balance', `¥${balance.toLocaleString()}`);
     set('stat-spent', `¥${yenSpent.toLocaleString()}`);
 
     const netEl = this.container.querySelector('#stat-net-yen');
     if (netEl) {
-      netEl.textContent = `${netYen >= 0 ? '+' : ''}¥${netYen.toLocaleString()}`;
+      netEl.textContent = signedYen(netYen);
       netEl.className = `stat-value ${netYen >= 0 ? 'text-green' : 'text-red'}`;
     }
 
@@ -424,7 +462,7 @@ export class StatsColumn {
       set('stat-payout-round', `${this.payoutRound} / ${this.payoutTotal}`);
     }
     if (this.currentMode === 'KAKUHEN' && this.stats.kakuhenOddsMultiplier) {
-      set('stat-kakuhen-odds', `1/${Math.round(319 / (this.stats.kakuhenOddsMultiplier ?? 10))}`);
+      set('stat-kakuhen-odds', `1/${Math.round(JACKPOT_ODDS / (this.stats.kakuhenOddsMultiplier ?? 10))}`);
       set('stat-kakuhen-spins', String(this.stats.kakuhenSpinsRemaining ?? '-'));
       set('stat-chain-depth', `×${this.stats.kakuhenChainDepth ?? 1}`);
     }
@@ -477,11 +515,15 @@ export class StatsColumn {
     const drought = this.stats.currentDrought ?? 0;
     const longestDrought = this.stats.longestDrought ?? 0;
     const burnRate = this.stats.burnRate ?? 0;
-    const costHour = burnRate > 0 ? `¥${Math.round(burnRate * 60 * 4).toLocaleString()}/hr` : '--';
+    // Lost balls cost what they were bought for; gained ones are worth the exchange rate
+    const netBalls = -(this.stats.netBurnRate ?? 0);
+    const netHour = Math.round(netBalls * 60 * (netBalls < 0 ? BALL_COST_YEN : BALL_EXCHANGE_YEN));
+    const costHour = burnRate > 0 ? `${signedYen(netHour)}/hr` : '--';
 
     set('stat-spins', String(totalSpins));
     set('stat-jackpots', String(totalJackpots));
     set('stat-jp-rate', jpRate);
+    set('stat-expected-rate', `${((this.stats.expectedJackpotRate ?? 1 / JACKPOT_ODDS) * 100).toFixed(2)}%`);
     set('stat-reaches', String(totalReaches));
     set('stat-drought', String(drought));
     set('stat-longest-drought', String(longestDrought));
@@ -500,12 +542,9 @@ export class StatsColumn {
     set('stat-lt-spins', String(this.stats.lifetimeSpins ?? 0));
     set('stat-lt-jackpots', String(this.stats.lifetimeJackpots ?? 0));
 
-    // Power bar
-    const powerBar = this.container.querySelector('#power-bar') as HTMLElement | null;
-    if (powerBar) {
-      powerBar.style.width = `${this.dialPower * 100}%`;
-      powerBar.style.backgroundColor = this.dialPower > 0.2 ? 'var(--gold)' : 'var(--text-muted)';
-    }
+    // Launcher
+    const slider = this.container.querySelector('#launcher-power') as HTMLInputElement | null;
+    if (slider) slider.value = String(Math.round(this.dialPower * 100));
     set('stat-power', `${Math.round(this.dialPower * 100)}%`);
 
     // FPS
@@ -526,7 +565,7 @@ export class StatsColumn {
     if (hintEl) {
       if (this.isEmpty && this.ballsOwned <= 0) {
         hintEl.innerHTML = balance >= PURCHASE_BATCH_COST
-          ? '<span class="hint-action">Buy more balls or cash out</span>'
+          ? '<span class="hint-action">Buy more balls to keep playing</span>'
           : '<span class="hint-alert">No balls or balance remaining</span>';
       } else if (this.currentMode === 'PAYOUT') {
         hintEl.innerHTML = '<span class="hint-action">Aim balls at the payout gate!</span>';
@@ -536,7 +575,7 @@ export class StatsColumn {
       } else if (this.currentMode === 'JITAN') {
         hintEl.innerHTML = '<span class="hint-action">TIME mode — fast spins, keep firing!</span>';
       } else if (this.dialPower <= 0) {
-        hintEl.innerHTML = '<span class="hint-action">Press <kbd>&rarr;</kbd> to set dial power</span>';
+        hintEl.innerHTML = '<span class="hint-action">Press <kbd>&rarr;</kbd> or use the slider to set dial power</span>';
       } else if (this.dialPower <= 0.2) {
         hintEl.innerHTML = '<span class="hint-warn">Power too low — increase past 20%</span>';
       } else if (this.ballsLaunched === 0) {
@@ -551,32 +590,26 @@ export class StatsColumn {
     }
   }
 
-  /** Called by BoardScene to push session stats into the UI. */
-  updateStats(stats: SessionStats): void {
-    this.stats = stats;
-    this.update();
-  }
-
   private showCashoutResult(value: number): void {
     const msg = this.container.querySelector('#cashout-message') as HTMLElement | null;
     if (msg) {
       msg.style.display = 'block';
-      msg.innerHTML = `Cashed out <strong>¥${value.toLocaleString()}</strong>`;
+      msg.innerHTML = `Cashed out <strong>¥${value.toLocaleString()}</strong>, added to your balance`;
       msg.className = 'cashout-message ' + (value > 0 ? 'cashout-positive' : '');
     }
   }
 
   private flashCard(id: string): void {
     const card = this.container.querySelector(`#${id}`) as HTMLElement | null;
-    if (!card) return;
+    if (!card || this.flashInterval !== null) return; // already flashing
     card.classList.add('flash-red');
     let flashes = 0;
-    const interval = setInterval(() => {
+    this.flashInterval = setInterval(() => {
       flashes++;
       card.classList.toggle('flash-red');
-      if (flashes >= 6) {
-        clearInterval(interval);
-        card.classList.add('flash-red');
+      if (flashes >= 5) { // an odd number of toggles ends with the flash off
+        clearInterval(this.flashInterval!);
+        this.flashInterval = null;
       }
     }, 300);
   }

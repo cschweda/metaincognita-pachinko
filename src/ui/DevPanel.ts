@@ -1,4 +1,4 @@
-import { getTuning, setTuning } from '../physics/PhysicsConfig';
+import { getTuning, onTuningChange, setTuning } from '../physics/PhysicsConfig';
 import type { PhysicsTuning } from '../types/physics';
 
 interface SliderDef {
@@ -27,6 +27,7 @@ export class DevPanel {
     this.container = container;
     this.render();
     this.setupToggle();
+    onTuningChange(() => this.syncSliders());
   }
 
   private render(): void {
@@ -37,8 +38,8 @@ export class DevPanel {
       const value = tuning[s.key] as number;
       slidersHtml += `
         <div class="dev-slider-row">
-          <label class="dev-slider-label">${s.label}</label>
-          <input type="range"
+          <label class="dev-slider-label" for="dev-${s.key}">${s.label}</label>
+          <input type="range" id="dev-${s.key}"
             class="dev-slider"
             data-key="${s.key}"
             min="${s.min}" max="${s.max}" step="${s.step}"
@@ -52,12 +53,12 @@ export class DevPanel {
       <div class="dev-panel ${this.visible ? 'visible' : ''}">
         <div class="dev-panel-header">
           <h3>Physics Tuning (Dev Mode)</h3>
-          <button id="dev-toggle-btn" class="dev-toggle-btn">&#9881;</button>
+          <button id="dev-toggle-btn" class="dev-toggle-btn" aria-label="Toggle physics tuning">&#9881;</button>
         </div>
         <div class="dev-panel-body">
           ${slidersHtml}
           <div class="dev-slider-row">
-            <label class="dev-slider-label">Ball-to-Ball Collisions</label>
+            <label class="dev-slider-label" for="dev-b2b">Ball-to-Ball Collisions</label>
             <input type="checkbox"
               id="dev-b2b"
               ${tuning.ballToBallCollisions ? 'checked' : ''}>
@@ -73,9 +74,6 @@ export class DevPanel {
         const key = input.dataset['key'] as keyof PhysicsTuning;
         const val = parseFloat(input.value);
         setTuning({ [key]: val });
-
-        const valueSpan = this.container.querySelector(`[data-value-for="${key}"]`);
-        if (valueSpan) valueSpan.textContent = String(val);
       });
     });
 
@@ -84,6 +82,16 @@ export class DevPanel {
       const checked = (e.target as HTMLInputElement).checked;
       setTuning({ ballToBallCollisions: checked });
     });
+  }
+
+  /** Show the live values, which the speed buttons can also change. */
+  private syncSliders(): void {
+    const tuning = getTuning();
+    for (const { key } of SLIDERS) {
+      const slider = this.container.querySelector(`[data-key="${key}"]`) as HTMLInputElement;
+      slider.value = String(tuning[key]);
+      this.container.querySelector(`[data-value-for="${key}"]`)!.textContent = String(tuning[key]);
+    }
   }
 
   private setupToggle(): void {

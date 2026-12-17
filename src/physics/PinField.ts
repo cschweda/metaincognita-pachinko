@@ -20,6 +20,7 @@ export class PinField {
     } else {
       this.createMasamuraPattern(layout);
     }
+    this.draw(this.scene.add.graphics());
   }
 
   private createExplicitPins(layout: PinLayout): void {
@@ -119,6 +120,19 @@ export class PinField {
       });
       this.wallBodies.push(body);
     }
+  }
+
+  draw(g: Phaser.GameObjects.Graphics): void {
+    for (const { position } of this.pinBodies) {
+      g.fillStyle(0xC9A94E, 1);
+      g.fillCircle(position.x, position.y, PIN_RADIUS);
+      g.fillStyle(0xE8D48B, 0.6);
+      g.fillCircle(position.x - 0.5, position.y - 0.5, PIN_RADIUS * 0.4);
+    }
+  }
+
+  applyTuning(): void {
+    for (const pin of this.pinBodies) pin.restitution = getTuning().pinRestitution;
   }
 
   getPinCount(): number {

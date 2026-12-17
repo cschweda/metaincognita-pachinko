@@ -47,6 +47,17 @@ export class GameStateMachine {
     return this.currentState;
   }
 
+  /**
+   * The mode to show the player. Fever and jitan carry on through their spins,
+   * so a SPINNING state inside them still reads as the mode itself.
+   */
+  getDisplayMode(): GameState {
+    if (this.currentState !== GameState.SPINNING) return this.currentState;
+    if (this.kakuhen.isActive()) return GameState.KAKUHEN;
+    if (this.jitan.isActive()) return GameState.JITAN;
+    return GameState.SPINNING;
+  }
+
   setTransitionCallback(cb: TransitionCallback): void {
     this.onTransition = cb;
   }
@@ -59,7 +70,7 @@ export class GameStateMachine {
 
     const from = this.currentState;
     this.currentState = to;
-    bridge.emit({ type: 'mode:changed', data: { from, to } });
+    bridge.emit({ type: 'mode:changed', data: { from, to, mode: this.getDisplayMode() } });
     this.onTransition?.(from, to);
     return true;
   }
@@ -153,9 +164,8 @@ export class GameStateMachine {
     bridge.emit({
       type: 'payout:round',
       data: {
-        round: this.payoutRoundsTotal - this.payoutRoundsRemaining,
+        round: this.payoutRoundsTotal - this.payoutRoundsRemaining + 1,
         total: this.payoutRoundsTotal,
-        balls: 0,
       },
     });
     return true;
@@ -198,7 +208,7 @@ export class GameStateMachine {
     this.kakuhen.deactivate();
     this.jitan.deactivate();
     this.currentState = GameState.IDLE;
-    bridge.emit({ type: 'mode:changed', data: { from, to: GameState.IDLE } });
+    bridge.emit({ type: 'mode:changed', data: { from, to: GameState.IDLE, mode: GameState.IDLE } });
     this.onTransition?.(from, GameState.IDLE);
   }
 }

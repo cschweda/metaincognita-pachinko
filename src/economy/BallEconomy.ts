@@ -5,10 +5,11 @@ import {
   STARTING_BALANCE_YEN,
 } from '../types/economy';
 import { bridge } from '../utils/bridge';
+import { JACKPOT_ODDS } from '../utils/constants';
 
 const STORAGE_KEY = 'pachinko_lifetime_stats';
 const NORMAL_SPIN_PAYOUT = 3;
-const PAYOUT_BALLS_PER_ENTRY = 15;
+export const PAYOUT_BALLS_PER_ENTRY = 15;
 
 interface LifetimeStats {
   sessions: number;
@@ -22,6 +23,8 @@ export class BallEconomy {
   private state: BallEconomyState;
   private stats: SessionStats;
   private burnWindow: number[] = [];  // timestamps of recent ball losses for burn rate
+  private winWindow: { time: number; balls: number }[] = [];
+  private expectedJackpots = 0;       // sum of each played spin's jackpot probability
 
   constructor() {
     const lifetime = this.loadLifetime();
@@ -38,18 +41,21 @@ export class BallEconomy {
       ballsPurchased: PURCHASE_BATCH_SIZE,
       yenSpent: PURCHASE_BATCH_COST,
       yenValue: 0,
+      yenCashedOut: 0,
       netYen: -PURCHASE_BATCH_COST,
 
       totalSpins: 0,
       totalJackpots: 0,
       totalReaches: 0,
       jackpotRate: 0,
+      expectedJackpotRate: 1 / JACKPOT_ODDS,
       longestDrought: 0,
       currentDrought: 0,
 
       sessionStartTime: Date.now(),
       sessionDuration: 0,
       burnRate: 0,
+      netBurnRate: 0,
 
       lifetimeSessions: lifetime.sessions + 1,
       lifetimeBallsPurchased: lifetime.ballsPurchased + PURCHASE_BATCH_SIZE,
@@ -80,20 +86,17 @@ export class BallEconomy {
   }
 
   awardChakkerPayout(): void {
-    this.state.ballsOwned += NORMAL_SPIN_PAYOUT;
-    this.state.ballsWon += NORMAL_SPIN_PAYOUT;
-    this.emitUpdate();
+    this.awardBalls(NORMAL_SPIN_PAYOUT);
   }
 
   awardPayoutGateEntry(): void {
-    this.state.ballsOwned += PAYOUT_BALLS_PER_ENTRY;
-    this.state.ballsWon += PAYOUT_BALLS_PER_ENTRY;
-    this.emitUpdate();
+    this.awardBalls(PAYOUT_BALLS_PER_ENTRY);
   }
 
   awardBalls(count: number): void {
     this.state.ballsOwned += count;
     this.state.ballsWon += count;
+    this.winWindow.push({ time: Date.now(), balls: count });
     this.emitUpdate();
   }
 
@@ -101,8 +104,7 @@ export class BallEconomy {
 
   /** Buy 250 balls for ¥1,000. Returns false if insufficient balance. */
   purchaseBalls(): boolean {
-    const currentBalance = STARTING_BALANCE_YEN - this.stats.yenSpent;
-    if (currentBalance < PURCHASE_BATCH_COST) {
+    if (!this.canPurchase()) {
       bridge.emit({ type: 'economy:purchase:result', data: { success: false, balls: 0 } });
       return false;
     }
@@ -121,7 +123,7 @@ export class BallEconomy {
 
   /** How much virtual yen remains to spend. */
   getBalance(): number {
-    return STARTING_BALANCE_YEN - this.stats.yenSpent;
+    return STARTING_BALANCE_YEN - this.stats.yenSpent + this.stats.yenCashedOut;
   }
 
   canPurchase(): boolean {
@@ -130,10 +132,11 @@ export class BallEconomy {
 
   // ---- Cash out ----
 
-  /** Cash out remaining balls at exchange rate. Returns value in yen. */
+  /** Exchange the tray's balls for yen, credited to the balance. Returns the yen received. */
   cashOut(): number {
     const value = Math.floor(this.state.ballsOwned * BALL_EXCHANGE_YEN);
     this.state.ballsOwned = 0;
+    this.stats.yenCashedOut += value;
     this.saveLifetime();
     this.emitUpdate();
     return value;
@@ -141,9 +144,11 @@ export class BallEconomy {
 
   // ---- Spin tracking ----
 
-  recordSpin(isJackpot: boolean, isReach: boolean): void {
+  /** oddsMultiplier is the boost in force for this spin (10 during fever). */
+  recordSpin(isJackpot: boolean, isReach: boolean, oddsMultiplier = 1): void {
     this.stats.totalSpins++;
-    this.stats.currentDrought++;
+    this.expectedJackpots += oddsMultiplier / JACKPOT_ODDS;
+    this.stats.expectedJackpotRate = this.expectedJackpots / this.stats.totalSpins;
     this.stats.lifetimeSpins++;
 
     if (isReach) this.stats.totalReaches++;
@@ -151,10 +156,10 @@ export class BallEconomy {
     if (isJackpot) {
       this.stats.totalJackpots++;
       this.stats.lifetimeJackpots++;
-      if (this.stats.currentDrought > this.stats.longestDrought) {
-        this.stats.longestDrought = this.stats.currentDrought;
-      }
       this.stats.currentDrought = 0;
+    } else {
+      this.stats.currentDrought++;
+      this.stats.longestDrought = Math.max(this.stats.longestDrought, this.stats.currentDrought);
     }
 
     this.stats.jackpotRate = this.stats.totalSpins > 0
@@ -175,8 +180,8 @@ export class BallEconomy {
     // Update computed fields
     this.stats.sessionDuration = Date.now() - this.stats.sessionStartTime;
     this.stats.yenValue = Math.floor(this.state.ballsOwned * BALL_EXCHANGE_YEN);
-    this.stats.netYen = this.stats.yenValue - this.stats.yenSpent;
-    this.stats.burnRate = this.calculateBurnRate();
+    this.stats.netYen = this.stats.yenValue + this.stats.yenCashedOut - this.stats.yenSpent;
+    this.updateBurnRates();
     return this.stats;
   }
 
@@ -190,23 +195,44 @@ export class BallEconomy {
 
   // ---- Burn rate (balls lost per minute, rolling 2-minute window) ----
 
-  private calculateBurnRate(): number {
+  private updateBurnRates(): void {
     const now = Date.now();
     const windowMs = 120000; // 2 minutes
     this.burnWindow = this.burnWindow.filter(t => now - t < windowMs);
-    if (this.burnWindow.length < 2) return 0;
-    const elapsed = (now - this.burnWindow[0]!) / 60000; // minutes
-    return elapsed > 0 ? Math.round(this.burnWindow.length / elapsed) : 0;
+    this.winWindow = this.winWindow.filter(w => now - w.time < windowMs);
+
+    const start = Math.min(this.burnWindow[0] ?? now, this.winWindow[0]?.time ?? now);
+    const minutes = (now - start) / 60000;
+    if (this.burnWindow.length < 2 || minutes <= 0) {
+      this.stats.burnRate = 0;
+      this.stats.netBurnRate = 0;
+      return;
+    }
+    const lost = this.burnWindow.length;
+    const won = this.winWindow.reduce((sum, w) => sum + w.balls, 0);
+    this.stats.burnRate = Math.round(lost / minutes);
+    this.stats.netBurnRate = Math.round((lost - won) / minutes);
   }
 
   // ---- Persistence ----
 
   private loadLifetime(): LifetimeStats {
+    let saved: Partial<Record<keyof LifetimeStats, unknown>> = {};
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw) as LifetimeStats;
-    } catch { /* ignore */ }
-    return { sessions: 0, ballsPurchased: 0, yenSpent: 0, jackpots: 0, spins: 0 };
+      const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+      if (typeof parsed === 'object' && parsed !== null) saved = parsed;
+    } catch { /* storage unavailable or corrupt: start from zero */ }
+
+    // Anyone can edit localStorage, and older versions may lack a field
+    const count = (value: unknown): number =>
+      typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
+    return {
+      sessions: count(saved.sessions),
+      ballsPurchased: count(saved.ballsPurchased),
+      yenSpent: count(saved.yenSpent),
+      jackpots: count(saved.jackpots),
+      spins: count(saved.spins),
+    };
   }
 
   private saveLifetime(): void {

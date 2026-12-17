@@ -69,7 +69,7 @@ export class HistoryView {
     const r = entry.spinResult;
     const rowClass = entry.eventType === 'jackpot' ? 'row-jackpot'
       : entry.eventType === 'mode_change' ? 'row-mode'
-      : r?.reachType !== 'none' ? 'row-reach'
+      : r && r.reachType !== 'none' ? 'row-reach'
       : '';
 
     const reels = r ? `${r.reelValues[0]} ${r.reelValues[1]} ${r.reelValues[2]}` : '--';

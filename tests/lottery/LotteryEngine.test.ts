@@ -88,3 +88,21 @@ describe('LotteryEngine', () => {
     expect(engine.getTotalSpins()).toBe(2);
   });
 });
+
+describe('LotteryEngine odds', () => {
+  const config = { jackpotOdds: 10, koatariRate: 0, reachRate: 0, superReachRate: 0, premiumReachRate: 0 };
+
+  it('judges a queued spin at the odds in force when it starts, not when it was queued', () => {
+    const engine = new LotteryEngine(config);
+    engine.queueSpin();
+    const result = engine.dequeue(10)!; // 10x on 1/10 = certain
+    expect(result.isJackpot).toBe(true);
+    expect(result.oddsMultiplier).toBe(10);
+  });
+
+  it('honours the configured reach mix', () => {
+    const engine = new LotteryEngine({ ...config, jackpotOdds: Infinity, reachRate: 1, superReachRate: 1 });
+    engine.queueSpin();
+    expect(engine.dequeue()!.reachType).toBe('super');
+  });
+});

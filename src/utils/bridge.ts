@@ -8,13 +8,15 @@ import type { GameState } from '../types/state';
 /** Every bridge event and its payload type (undefined = no payload). */
 export interface GameEventMap {
   'ball:launched': undefined;
-  'ball:lost': undefined;
+  'ball:lost': { reason: 'drained' | 'captured' | 'rescued' };
   'ball:chakker': undefined;
   'spin:started': SpinResult;
   'spin:result': SpinResult;
-  'mode:changed': { from: GameState; to: GameState };
-  'payout:round': { round: number; total: number; balls: number };
+  'mode:changed': { from: GameState; to: GameState; mode: GameState };
+  'payout:round': { round: number; total: number };
   'economy:updated': BallEconomyState;
+  'launcher:power': { power: number };  // side panel -> dial
+  'launcher:hold': { held: boolean };   // side panel fire button
   'dial:changed': { power: number };
   'fps:updated': { fps: number };
   'economy:empty': undefined;

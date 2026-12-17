@@ -1,6 +1,6 @@
-# PachinkoParlor
-
 ![PachinkoParlor](public/assets/brand/og-image.png)
+
+# PachinkoParlor
 
 **Live:** [pachinko.metaincognita.com](https://pachinko.metaincognita.com)
 
@@ -30,10 +30,11 @@ PachinkoParlor models both systems that define modern Digipachi:
 - Launch micro-variance (position, velocity, angle jitter per ball)
 - Ball economy with virtual yen (¥4/ball purchase, ¥2.5/ball exchange)
 - Bankroll management (buy balls, cash out, balance tracking)
-- Statistical analysis (jackpot rate, reach count, drought tracking, burn rate, cost/hour)
+- Statistical analysis (jackpot rate, reach count, drought tracking, burn rate, net yen per hour)
 - Lifetime stats persisted in localStorage
 - Contextual hints guiding new players
 - Stuck ball detection and auto-nudge
+- A measured house edge: an automated test fires thousands of balls at the real board and fails if the player ever has the advantage
 - Metaincognita dark-mode design system
 
 ---
@@ -42,7 +43,7 @@ PachinkoParlor models both systems that define modern Digipachi:
 
 ### Prerequisites
 
-- Node.js 20.x LTS (see `.nvmrc`)
+- Node.js 24.x LTS (see `.nvmrc`)
 - Yarn package manager
 
 ### Setup
@@ -76,7 +77,7 @@ yarn build
 
 ### Deploy
 
-Deployed to Netlify as a static SPA. The `netlify.toml` configures build, redirects, security headers (CSP, X-Frame-Options, HSTS), and aggressive caching for hashed assets.
+Deployed to Netlify as a static SPA. The `netlify.toml` configures the build, security headers (CSP, X-Frame-Options), and permanent caching for the hashed files in `/static/`. Netlify itself adds HSTS.
 
 ```bash
 # Netlify CLI
@@ -133,15 +134,20 @@ src/
     BootScene.ts             Asset preloading
     BoardScene.ts            Main physics + game loop
 
+  board/
+    PlayField.ts             Pins, pockets, gates and balls (also run by the house-edge test)
+
   physics/                   Matter.js physics
     PinField.ts              Masamura gauge pin generator
     BallPool.ts              Ball object pooling + stuck detection
     PhysicsConfig.ts         Runtime tuning parameters
 
   input/
-    LauncherDial.ts          Rotary dial (keyboard, mouse, touch)
+    LauncherDial.ts          Rotary dial (keyboard, mouse, touch, side panel)
+    HeldKeys.ts              Game keys that leave focused controls alone
 
   gates/                     Board gate components
+    onBallEnter.ts           Pocket sensor that captures each ball once
     StartChakker.ts          Center gate sensor (triggers lottery)
     PayoutGate.ts            Bottom payout gate (opens on jackpot)
     TulipGate.ts             Toggle wing gates
@@ -155,6 +161,7 @@ src/
 
   state/
     GameStateMachine.ts      IDLE → NORMAL → SPINNING → PAYOUT
+    PayoutSchedule.ts        Jackpot rounds and gate timing
 
   economy/
     BallEconomy.ts           Ball tracking, purchasing, stats, localStorage
@@ -183,11 +190,11 @@ src/
 ## How to Play
 
 1. **Set your power** — press right arrow to increase the launcher dial. The sweet spot is 40-70% (the stats panel will tell you).
-2. **Fire balls** — hold Space or click-drag the dial. Balls enter the pin field from the top and cascade through the pins.
+2. **Fire balls** — hold Space or click-drag the dial. Balls enter the pin field from the top and cascade through the pins. On a phone or tablet, use the Launcher panel under the board.
 3. **Hit the chakker** — balls that reach the teal center gate trigger a lottery spin on the LCD. Each entry also awards 3 balls.
 4. **Watch the reels** — three 7-segment digits spin and stop. If two match, it's a REACH (suspense pause). If all three match — JACKPOT.
 5. **Payout mode** — on jackpot, the bottom gate opens for 10 rounds. Aim balls into it for 15 balls per entry.
-6. **Manage your bankroll** — buy more balls (¥1,000 per 250) or cash out at the exchange rate (¥2.5/ball).
+6. **Manage your bankroll** — buy more balls (¥1,000 per 250) or cash out at the exchange rate (¥2.5/ball), which goes back into your balance.
 7. **Watch the stats** — your actual jackpot rate, burn rate, and net P&L tell the real story.
 
 ### Controls
@@ -198,6 +205,7 @@ src/
 | Hold Space | Fire balls |
 | Mouse wheel | Fine dial adjustment |
 | Click + drag dial | Aim and fire |
+| Launcher panel | Power slider and hold-to-fire button, for touch screens and keyboards |
 | D | Toggle physics dev panel |
 
 ---
@@ -254,10 +262,10 @@ The stats column provides real-time insight into the mathematics the game's sens
 | Stat | Description |
 |---|---|
 | **Balls in tray** | Current ball count with color-coded bar (green → gold → red) |
-| **Balance** | Virtual yen remaining to spend (starts at ¥10,000) |
+| **Balance** | Virtual yen available to spend (starts at ¥10,000, cash-outs are added back) |
 | **Spent** | Total virtual yen spent on ball purchases |
 | **Cash-out value** | What your current balls are worth at the exchange rate (¥2.5/ball — always less than purchase price) |
-| **Net P&L** | Cash-out value minus total spent. The bottom line. Almost always negative. |
+| **Net P&L** | Cash-out value plus yen already cashed out, minus total spent. The bottom line. Almost always negative. |
 
 ### Statistics
 
@@ -265,12 +273,13 @@ The stats column provides real-time insight into the mathematics the game's sens
 |---|---|---|
 | **Spins** | Total lottery spins triggered | Volume indicator |
 | **Jackpots** | Total jackpots hit | The rare wins |
-| **Jackpot rate** | Actual jackpots / total spins as percentage | Compare to expected 0.31% (1/319). Convergence over time demonstrates the law of large numbers. |
+| **Jackpot rate** | Actual jackpots / total spins as percentage | Convergence on the expected rate demonstrates the law of large numbers. |
+| **Expected rate** | The average odds you actually played at | 0.31% (1/319) in normal play, 3.13% (1/32) during fever. Fever lifts the long-run average to about 1/138 |
 | **Reaches** | Times 2 of 3 reels matched (suspense animation) | Shows the manufactured drama — most reaches don't convert |
 | **Drought** | Current spins since last jackpot | The gambler's fallacy in real-time — this number doesn't affect your odds |
-| **Longest drought** | Maximum spins between any two jackpots | Variance can be brutal |
+| **Longest drought** | Most spins without a jackpot, including the current run | Variance can be brutal |
 | **Burn rate** | Balls lost per minute (rolling 2-min average) | How fast you're bleeding |
-| **Cost/hour** | Burn rate extrapolated to yen per hour | "You're spending ¥8,400/hour" hits differently than "35 balls per minute" |
+| **Net/hour** | Balls lost minus balls won, extrapolated to yen per hour | "−¥5,000/hour" hits differently than "20 balls per minute" |
 | **Session time** | Elapsed play time | Time awareness — parlors are designed to make you lose track |
 
 ### Lifetime (Persisted)
@@ -302,6 +311,8 @@ Everyone involved — players, parlor operators, exchange shop owners, police, l
 ### The House Always Wins
 
 You buy balls at ¥4 each. The exchange shop buys them back at roughly ¥2.5. That gap — ¥1.5 per ball, about 37% — is the house edge. It's baked into the economic structure and cannot be overcome through play technique. Even *pachi puro* (professional pachinko players) don't beat the math. They exploit information asymmetries — targeting newly installed machines with favorable settings, reading subtle nail adjustments, timing parlor promotional events — but the edge grinds against them constantly.
+
+In this simulator the board takes its cut as well. Jackpots and fever included, each ball fired returns roughly 0.45 to 0.85 balls in the long run, depending on the dial. Aiming well slows the loss; it never reverses it.
 
 ### History
 

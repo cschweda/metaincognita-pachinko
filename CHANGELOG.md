@@ -4,7 +4,48 @@ All notable changes to PachinkoParlor are documented here.
 
 ## [Unreleased]
 
-### Added
+## [0.5.0] - 2026-12-17
+
+### The House Wins Again
+
+#### Changed
+- **The board no longer pays the player to play.** With jackpots switched off, every ball fired used to return 2 to 3 balls. Pockets, gates and tulips now swallow the ball, so each ball pays at most once; the chakker is 26px wide (was 80), tulips pay 1 ball (was 5), minor pockets sit inside the pin field, and the gutters lead only to dead pockets. Long-run return, jackpots and fever included, is now about 44% to 86% depending on the dial. `tests/board/houseEdge.test.ts` measures this on the real board and fails if the player gets the edge.
+- **Queued spins are judged at the odds in force when they start**, as on real machines. The random number is still drawn when the ball enters the chakker.
+- **Open tulips catch more balls than closed ones.** The wings used to be decoration.
+- Closed, the payout gate lets balls fall past it instead of acting as a shelf.
+- Node 24 (Node 20 is end of life), and dev dependencies updated to clear security advisories.
+
+#### Fixed
+- **Cash Out credits your balance.** The yen used to disappear, taking net P&L down with it.
+- **The launcher stops when the mouse is released outside the canvas.** It used to fire until the tray was empty.
+- **Balls drain.** The floor sat above the exit line, so about half of them lay there until a 12-second timeout. Balls also no longer escape through the side walls.
+- **Phones and tablets get the stats panel**, below the board. It was hidden under 1000px, leaving no way to buy balls.
+- **Space and the arrow keys work on focused controls.** Phaser was blocking them across the whole page.
+- The dial no longer jumps to 100% when nudged below 0%.
+- Holding fire with an empty tray no longer starts a new flashing timer every frame.
+- Jackpot rate is compared with the odds actually played, fever included, instead of a flat 1/319.
+- Fever chains end when the fever does; separate runs were merged into one.
+- Longest drought counts the drought in progress.
+- Payout rounds count 1 to 10 (were 1, 1, 2 … 9), and both koatari rounds open the gate equally briefly.
+- The mode panel and border stay on FEVER or TIME during those modes' spins, and the mode chart counts that time.
+- History lists real mode changes, not two rows for every spin.
+- All physics tuning controls take effect immediately; only Launch Interval did before.
+- Damaged saved stats no longer stop the game from starting.
+- Red figures and chart captions meet WCAG AA contrast.
+- Switching RNG transparency off hides its last message.
+
+#### Added
+- Launcher panel with a power slider and a hold-to-fire button, for touch and keyboard.
+- `robots.txt` and a favicon.
+
+#### Hosting
+- Hashed files moved to `/static/` with permanent caching. The social card keeps its URL and can now be updated.
+- Missing files return 404. They used to return the home page, cached for a year.
+- The content security policy no longer allows `unsafe-eval`.
+
+### The Hub Exit
+
+#### Added
 
 - **The hub exit — a way back to the floor.** A gold **METAINCOGNITA** wordmark now sits at the far left of the top status bar on every route, linking to [metaincognita.com](https://metaincognita.com) — the floor where all nine Metaincognita games live. Until now the hub linked out to every game and not one of them linked home; a player deep in a session had no way back but the browser's back button. It is a real `<a href>`, opens in the **same tab** (an exit, not a side trip), is never hidden or gated, and **never confirms** — it destroys nothing, and the point is that you can always leave. Suite chrome, per METAINCOGNITA-GUIDELINES v1.2 §5.
 

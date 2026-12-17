@@ -1,4 +1,5 @@
 import type { SpinResult } from './SpinResult';
+import { JACKPOT_ODDS } from '../utils/constants';
 
 export interface LotteryConfig {
   jackpotOdds: number;       // e.g. 319 meaning 1/319
@@ -9,16 +10,19 @@ export interface LotteryConfig {
 }
 
 const HIGH_SPEC: LotteryConfig = {
-  jackpotOdds: 319,
+  jackpotOdds: JACKPOT_ODDS,
   koatariRate: 0.10,
   reachRate: 0.30,
   superReachRate: 0.25,
   premiumReachRate: 0.05,
 };
 
+/** A spin before the odds it was judged at are attached. */
+type SpinOutcome = Omit<SpinResult, 'oddsMultiplier'>;
+
 export class LotteryEngine {
   private config: LotteryConfig;
-  private queue: SpinResult[] = [];
+  private queue: number[] = [];  // the number each ball drew on entry, 0..1
   private static readonly MAX_QUEUE = 4;
   private totalSpins = 0;
   private totalJackpots = 0;
@@ -29,32 +33,31 @@ export class LotteryEngine {
 
   /**
    * Queue a spin. Returns true if queued, false if queue is full.
-   * The outcome is determined immediately (before animation).
+   * The ball draws its random number now, as on a real machine; whether that
+   * number wins is judged against the odds in force when the spin starts.
    */
-  queueSpin(oddsMultiplier = 1): boolean {
+  queueSpin(): boolean {
     if (this.queue.length >= LotteryEngine.MAX_QUEUE) {
       return false;
     }
-    const result = this.determineSpin(oddsMultiplier);
-    this.queue.push(result);
-    this.totalSpins++;
-    if (result.isJackpot) this.totalJackpots++;
+    this.queue.push(Math.random());
     return true;
   }
 
-  /**
-   * Dequeue the next resolved spin for animation.
-   */
-  dequeue(): SpinResult | null {
-    return this.queue.shift() ?? null;
+  /** Judge the next queued ball at the current odds. Null when the queue is empty. */
+  dequeue(oddsMultiplier = 1): SpinResult | null {
+    const draw = this.queue.shift();
+    if (draw === undefined) return null;
+
+    const isJackpot = draw < oddsMultiplier / this.config.jackpotOdds;
+    this.totalSpins++;
+    if (isJackpot) this.totalJackpots++;
+    const result = isJackpot ? this.createJackpotResult() : this.createNonJackpotResult();
+    return { ...result, oddsMultiplier };
   }
 
   getQueueLength(): number {
     return this.queue.length;
-  }
-
-  peekNext(): SpinResult | null {
-    return this.queue[0] ?? null;
   }
 
   getTotalSpins(): number {
@@ -65,18 +68,7 @@ export class LotteryEngine {
     return this.totalJackpots;
   }
 
-  private determineSpin(oddsMultiplier: number): SpinResult {
-    const effectiveOdds = this.config.jackpotOdds / oddsMultiplier;
-    const isJackpot = Math.random() < (1 / effectiveOdds);
-
-    if (isJackpot) {
-      return this.createJackpotResult();
-    } else {
-      return this.createNonJackpotResult();
-    }
-  }
-
-  private createJackpotResult(): SpinResult {
+  private createJackpotResult(): SpinOutcome {
     const isKoatari = Math.random() < this.config.koatariRate;
     const matchValue = Math.floor(Math.random() * 10);
 
@@ -91,7 +83,7 @@ export class LotteryEngine {
     };
   }
 
-  private createNonJackpotResult(): SpinResult {
+  private createNonJackpotResult(): SpinOutcome {
     const hasReach = Math.random() < this.config.reachRate;
 
     if (hasReach) {
@@ -101,7 +93,7 @@ export class LotteryEngine {
     }
   }
 
-  private createReachResult(): SpinResult {
+  private createReachResult(): SpinOutcome {
     // Two reels match, third doesn't
     const matchValue = Math.floor(Math.random() * 10);
     let thirdValue: number;
@@ -118,7 +110,7 @@ export class LotteryEngine {
     };
   }
 
-  private createPlainResult(): SpinResult {
+  private createPlainResult(): SpinOutcome {
     // No matches — all three different
     const v1 = Math.floor(Math.random() * 10);
     let v2: number;
@@ -146,12 +138,12 @@ export class LotteryEngine {
 
   /**
    * Non-jackpot reach type — weighted toward normal (most reaches don't pay).
-   * 70% normal, 25% super, 5% premium
+   * High Spec: 70% normal, 25% super, 5% premium
    */
   private selectNonJackpotReachType(): 'normal' | 'super' | 'premium' {
     const roll = Math.random();
-    if (roll < 0.70) return 'normal';
-    if (roll < 0.95) return 'super';
-    return 'premium';
+    if (roll < this.config.superReachRate) return 'super';
+    if (roll < this.config.superReachRate + this.config.premiumReachRate) return 'premium';
+    return 'normal';
   }
 }

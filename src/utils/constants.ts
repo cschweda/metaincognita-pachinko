@@ -5,6 +5,9 @@ export const CATEGORY_WALL   = 0x0004;
 export const CATEGORY_GATE   = 0x0008;  // reserved for Phase 2
 export const CATEGORY_SENSOR = 0x0010;  // reserved for Phase 2
 
+// Lottery: 1-in-N chance per spin in normal mode (High Spec)
+export const JACKPOT_ODDS = 319;
+
 // Physics defaults
 export const PIN_RADIUS = 2;
 export const BALL_RADIUS = 5;
