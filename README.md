@@ -32,6 +32,7 @@ PachinkoParlor models both systems that define modern Digipachi:
 - Bankroll management (buy balls, cash out, balance tracking)
 - Statistical analysis (jackpot rate, reach count, drought tracking, burn rate, net yen per hour)
 - Lifetime stats persisted in localStorage
+- Sound: the machine (launcher, pins, pockets, digits, jackpots) and a casino crowd around you, each with its own switch in the top bar. Both start on, and nothing plays until you click or press a key
 - Contextual hints guiding new players
 - Stuck ball detection and auto-nudge
 - A measured house edge: an automated test fires thousands of balls at the real board and fails if the player ever has the advantage
@@ -166,9 +167,14 @@ src/
   economy/
     BallEconomy.ts           Ball tracking, purchasing, stats, localStorage
 
+  audio/
+    casinoAudio.ts           The sounds, shared by every Metaincognita casino app
+    GameSound.ts             Which sound each bridge event makes
+
   ui/                        DOM UI components
     StatsColumn.ts           Stats panel (bankroll, spins, analysis)
     TopBar.ts                Navigation + branding
+    SoundSwitches.ts         The Game sound and Casino crowd switches
     DevPanel.ts              Physics tuning (press D)
 
   layouts/
@@ -243,7 +249,7 @@ src/
 - [x] **Phase 2** — Gates, pockets, digital lottery, game state machine, ball economy
 - [x] **Phase 3** — Kakuhen (fever mode), jitan, koatari, full state machine
 - [x] **Phase 4** — History view, analysis dashboard, heatmap, RNG transparency
-- [ ] **Phase 5** — Themes (Classic Gold, Neon Drift), audio, accessibility, responsive layout
+- [ ] **Phase 5** — Themes (Classic Gold, Neon Drift), accessibility, responsive layout
 
 ---
 

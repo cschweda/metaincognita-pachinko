@@ -180,13 +180,14 @@ main {
 .top-bar-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0 0.75rem;
   padding: 0 1rem;
   height: 100%;
 }
 
 .top-bar-brand {
   display: flex;
+  margin-right: auto;
   align-items: center;
   gap: 0.6rem;
   font-size: 0.85rem;
@@ -250,6 +251,59 @@ main {
 .top-bar-tabs {
   display: flex;
   gap: 0.25rem;
+}
+
+/* The two sound switches (see src/ui/SoundSwitches.ts) */
+.sound-switches {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.sound-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 34px;
+  min-height: 32px;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--text-muted);
+  border-radius: 99px;
+  background: none;
+  color: var(--text);
+  font: 600 0.8rem/1 var(--font-family);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sound-switch:hover {
+  background: var(--bg-card);
+}
+
+.sound-switch[aria-checked='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.sound-switch:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.sound-switch svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound-switch[aria-checked='true'] .sound-switch-off {
+  display: none;
 }
 
 .tab-btn {
@@ -1045,16 +1099,51 @@ main {
   }
 }
 
-/* The bar runs out of room around 448px — it already did before the hub exit,
-   which pushed "Analysis" off the edge for good (body is overflow:hidden, so
-   there is no scrolling to it). Something has to give, and it is the game name:
-   it is decoration, it is in the page title, and it is the h1 on the setup
-   screen. The tabs are navigation and the exit is the way out, so both stay —
-   the exit in particular never degrades to icon-only, since being findable is
-   the entire point of it. */
-@media (max-width: 560px) {
+/* The bar runs out of room on small screens (body is overflow:hidden, so
+   whatever leaves the edge is gone for good). It gives things up in this order:
+   the words on the sound switches, which keep their icons, names and tooltips;
+   the game name, which is decoration, the page title and the h1 on the setup
+   screen; and last a row of its own for the tabs. The tabs are navigation and
+   the exit is the way out, so both stay, and the exit never degrades to
+   icon-only: being findable is the entire point of it. */
+@media (max-width: 760px) {
+  .sound-switch {
+    padding: 0.2rem 0.45rem;
+  }
+  .sound-switch-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 640px) {
   .brand-game,
   .top-bar-divider {
     display: none;
+  }
+}
+
+@media (max-width: 500px) {
+  #top-bar {
+    height: auto;
+    min-height: 44px;
+  }
+  .top-bar-inner {
+    flex-wrap: wrap;
+    row-gap: 0.2rem;
+    min-height: 43px; /* 44 with the bar's border */
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+  }
+  .top-bar-tabs {
+    order: 1;
+    width: 100%;
+  }
+  .tab-btn {
+    flex: 1;
+    padding-block: 0.4rem;
   }
 }

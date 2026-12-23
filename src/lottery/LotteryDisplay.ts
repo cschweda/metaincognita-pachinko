@@ -1,5 +1,6 @@
 import type { SpinResult } from './SpinResult';
 import { getReachTiming } from './ReachSystem';
+import { bridge } from '../utils/bridge';
 
 type DisplayState = 'attract' | 'idle' | 'spinning' | 'reach' | 'resolved';
 
@@ -32,6 +33,7 @@ export class LotteryDisplay {
   private currentResult: SpinResult | null = null;
   private spinStartTime = 0;
   private reelStopTimes: [number, number, number] = [0, 0, 0];
+  private reelsStopped = 0;
   private displayValues: [number, number, number] = [8, 8, 8];
   private reelColors: [number, number, number] = [0x00ffcc, 0x00ffcc, 0x00ffcc];
   private resolveCallback: (() => void) | null = null;
@@ -265,6 +267,7 @@ export class LotteryDisplay {
     this.resolveCallback = onComplete;
     this.spinStartTime = this.scene.time.now;
     this.flashTimer = 0;
+    this.reelsStopped = 0;
 
     const timing = getReachTiming(result.reachType);
     const s = speedMultiplier;
@@ -307,6 +310,10 @@ export class LotteryDisplay {
         } else {
           // Stopped
           this.displayValues[i] = result.reelValues[i]!;
+          if (i === this.reelsStopped) {
+            this.reelsStopped++;
+            bridge.emit({ type: 'reel:stopped', data: { reel: i } });
+          }
         }
       }
 
@@ -314,6 +321,7 @@ export class LotteryDisplay {
       if (result.reachType !== 'none' && now >= this.reelStopTimes[1]! && now < this.reelStopTimes[2]!) {
         if (this.displayState !== 'reach') {
           this.displayState = 'reach';
+          bridge.emit({ type: 'spin:reach' });
         }
 
         const reachLabel = result.reachType === 'premium' ? 'PREMIUM REACH!'
