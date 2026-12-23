@@ -10,7 +10,10 @@ export interface GameEventMap {
   'ball:launched': undefined;
   'ball:lost': { reason: 'drained' | 'captured' | 'rescued' };
   'ball:chakker': undefined;
+  'ball:pin': undefined;                // at most once per physics step
   'spin:started': SpinResult;
+  'reel:stopped': { reel: number };     // 0..2, as each digit comes to rest
+  'spin:reach': undefined;              // two digits match, the third still turns
   'spin:result': SpinResult;
   'mode:changed': { from: GameState; to: GameState; mode: GameState };
   'payout:round': { round: number; total: number };

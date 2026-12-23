@@ -4,6 +4,15 @@ All notable changes to PachinkoParlor are documented here.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+#### Added
+- **Sound, with two switches in the top bar.** *Game sound* is the machine: the launcher, balls ringing off the pins and dropping into pockets, balls paid into the tray, the digits turning and stopping, a reach and a jackpot. *Casino crowd* is a recorded casino floor around you on the setup screen and at the machine. Both start on, work separately and are remembered. Nothing plays before your first click or key press.
+- Leaving the Game tab silences the machine and the crowd; the balls in play carry on as before.
+
+#### Fixed
+- **The Analysis tab was cut off on narrow phones.** The tabs now get a row of their own under 500px.
+
 ## [0.5.0] - 2026-12-17
 
 ### The House Wins Again

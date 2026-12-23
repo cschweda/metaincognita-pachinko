@@ -4,6 +4,8 @@ import { HistoryView } from './HistoryView';
 import { AnalysisView } from './AnalysisView';
 import { releaseFocusAfterPointer } from '../ui/releaseFocus';
 import { TopBar } from '../ui/TopBar';
+import { initCasinoAudio, play } from '../audio/casinoAudio';
+import { GameSound } from '../audio/GameSound';
 import { HistoryLog } from '../stats/HistoryLog';
 import { SessionTracker } from '../stats/SessionTracker';
 
@@ -15,6 +17,7 @@ export class ViewManager {
   private historyView!: HistoryView;
   private analysisView!: AnalysisView;
   private topBar!: TopBar;
+  private sound!: GameSound;
   private currentView: ViewName = 'setup';
 
   // Shared data sources (created once, used by views)
@@ -32,9 +35,18 @@ export class ViewManager {
     this.historyLog = new HistoryLog();
     this.sessionTracker = new SessionTracker();
 
-    this.topBar = new TopBar(topBarEl, (view: string) => this.showView(view as ViewName));
+    // The page lives as long as the app, so this is never undone. Before the
+    // game starts, so the sound hears its first events.
+    initCasinoAudio();
+    this.sound = new GameSound();
+
+    this.topBar = new TopBar(topBarEl, (view: string) => {
+      play('button');
+      this.showView(view as ViewName);
+    });
 
     this.setupView = new SetupView(setupEl, () => {
+      play('button');
       this.showView('game');
       this.gameView.startGame();
     });
@@ -51,6 +63,7 @@ export class ViewManager {
 
   showView(name: ViewName): void {
     this.currentView = name;
+    this.sound.setView(name);
 
     this.setupView.hide();
     this.gameView.hide();

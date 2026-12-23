@@ -65,6 +65,12 @@ export class BoardScene extends Phaser.Scene {
       this.spinCoordinator.queueSpin();
     });
 
+    this.matter.world.on('collisionstart', ({ pairs }: Phaser.Physics.Matter.Events.CollisionStartEvent) => {
+      if (pairs.some(({ bodyA, bodyB }) => bodyA.label === 'pin' || bodyB.label === 'pin')) {
+        bridge.emit({ type: 'ball:pin' });
+      }
+    });
+
     // 3. Launcher dial (UI overlay, topmost)
     const keys = new HeldKeys(['Space', 'ArrowLeft', 'ArrowRight'],
       () => this.game.canvas.offsetParent !== null); // false on the History and Analysis tabs

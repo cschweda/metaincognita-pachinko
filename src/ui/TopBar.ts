@@ -1,4 +1,5 @@
 import { hubExitHtml } from './HubExit';
+import { bindSoundSwitches, soundSwitchesHtml } from './SoundSwitches';
 
 type TabName = 'game' | 'history' | 'analysis';
 
@@ -30,8 +31,10 @@ export class TopBar {
           <button class="tab-btn" data-tab="history">History</button>
           <button class="tab-btn" data-tab="analysis">Analysis</button>
         </nav>
+        ${soundSwitchesHtml()}
       </div>
     `;
+    bindSoundSwitches(this.container);
 
     this.tabsEl = this.container.querySelector('.top-bar-tabs') as HTMLElement;
 
