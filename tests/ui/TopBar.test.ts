@@ -29,7 +29,7 @@ describe('hub exit', () => {
 
     // The literal attribute, not the resolved .href — it must be absolute so it
     // works identically from pachinko.metaincognita.com and from localhost.
-    expect(link.getAttribute('href')).toBe('https://metaincognita.com');
+    expect(link.getAttribute('href')).toBe('https://metaincognita.com/#casino-table-games');
     expect(link.getAttribute('href')).toBe(HUB_URL);
   });
 

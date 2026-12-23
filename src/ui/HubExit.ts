@@ -18,7 +18,7 @@
 //     WCAG 2.5.3 (Label in Name). "Meta Incognita" reads fine and breaks the
 //     rule on the space.
 
-export const HUB_URL = 'https://metaincognita.com';
+export const HUB_URL = 'https://metaincognita.com/#casino-table-games';
 export const HUB_WORDMARK = 'METAINCOGNITA';
 export const HUB_ARIA_LABEL = `${HUB_WORDMARK} — exit the simulator, back to all the games`;
 
