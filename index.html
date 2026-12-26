@@ -10,14 +10,14 @@
   <meta property="og:image" content="https://pachinko.metaincognita.com/assets/brand/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="PachinkoParlor — a physics-based Digipachi pachinko simulator">
+  <meta property="og:image:alt" content="PachinkoParlor, in the manner of a Japanese woodblock print: a pachinko board between Mount Fuji and a great curling wave, under a red sun">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://pachinko.metaincognita.com">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="PachinkoParlor — Pachinko Simulator">
   <meta name="twitter:description" content="The pins are physics. The payoff is predetermined.">
   <meta name="twitter:image" content="https://pachinko.metaincognita.com/assets/brand/og-image.png">
-  <meta name="twitter:image:alt" content="PachinkoParlor — a physics-based Digipachi pachinko simulator">
+  <meta name="twitter:image:alt" content="PachinkoParlor, in the manner of a Japanese woodblock print: a pachinko board between Mount Fuji and a great curling wave, under a red sun">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -28,11 +28,17 @@
     <header id="top-bar"></header>
 
     <main>
+      <!-- The woodblock prints behind every view (src/art) -->
+      <div class="print print-day" aria-hidden="true"></div>
+      <div class="print print-dawn" aria-hidden="true"></div>
+      <div class="print print-sea" aria-hidden="true"></div>
       <section id="view-setup"></section>
       <section id="view-game" style="display: none;"></section>
       <section id="view-history" style="display: none;"></section>
       <section id="view-analysis" style="display: none;"></section>
     </main>
+
+    <footer id="bottom-bar"></footer>
   </div>
 
   <script type="module" src="/src/main.ts"></script>

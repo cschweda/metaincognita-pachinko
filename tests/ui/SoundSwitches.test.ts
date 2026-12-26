@@ -35,10 +35,9 @@ describe('the two sound switches', () => {
     expect(states()).toEqual(['false', 'true']);
   });
 
-  it('stay on the setup screen, where the tabs are hidden', () => {
+  it('stay on the setup screen, where there is no way back to show', () => {
     const { bar, el } = mountSwitches();
-    bar.hideTabs();
-    expect(el.querySelector('.top-bar-tabs .sound-switches')).toBeNull();
+    bar.setAtStart(true);
     expect(el.querySelectorAll('[role="switch"]')).toHaveLength(2);
   });
 });

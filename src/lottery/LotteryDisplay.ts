@@ -1,6 +1,11 @@
 import type { SpinResult } from './SpinResult';
 import { getReachTiming } from './ReachSystem';
 import { bridge } from '../utils/bridge';
+import { css, INK, LACQUER, MIST, OCHRE, PAPER, VERMILION } from '../art/palette';
+
+const DIM = 0x5c594f;
+const shade = (color: number, by: number): number =>
+  [16, 8, 0].reduce((sum, bit) => sum | (Math.floor(((color >> bit) & 0xff) * by) << bit), 0);
 
 type DisplayState = 'attract' | 'idle' | 'spinning' | 'reach' | 'resolved';
 
@@ -35,7 +40,7 @@ export class LotteryDisplay {
   private reelStopTimes: [number, number, number] = [0, 0, 0];
   private reelsStopped = 0;
   private displayValues: [number, number, number] = [8, 8, 8];
-  private reelColors: [number, number, number] = [0x00ffcc, 0x00ffcc, 0x00ffcc];
+  private reelColors: [number, number, number] = [PAPER, PAPER, PAPER];
   private resolveCallback: (() => void) | null = null;
   private flashTimer = 0;
   private attractTimer = 0;
@@ -62,11 +67,11 @@ export class LotteryDisplay {
       fontSize: '16px',
       fontFamily: '-apple-system, sans-serif',
       fontStyle: 'bold',
-      color: '#00ffcc',
+      color: css(PAPER),
       align: 'center',
     });
     this.statusText.setOrigin(0.5);
-    this.statusText.setShadow(0, 0, '#00ffcc', 6, true, true);
+    this.statusText.setShadow(0, 0, css(PAPER), 6, true, true);
     this.container.add(this.statusText);
   }
 
@@ -75,27 +80,22 @@ export class LotteryDisplay {
     const w = this.width;
     const h = this.height;
 
-    // Outer glow
-    g.fillStyle(0x001133, 1);
-    g.fillRoundedRect(-4, -4, w + 8, h + 8, 6);
-    // Main panel
-    g.fillStyle(0x000a14, 1);
-    g.fillRoundedRect(0, 0, w, h, 4);
-    // Border glow
-    g.lineStyle(2, 0x00aaff, 0.6);
-    g.strokeRoundedRect(0, 0, w, h, 4);
-    g.lineStyle(1, 0x004488, 0.3);
-    g.strokeRoundedRect(4, 4, w - 8, h - 8, 2);
+    // A lacquer frame with a gold line, around a panel of dark ink
+    g.fillStyle(LACQUER, 1);
+    g.fillRect(-12, -12, w + 24, h + 24);
+    g.lineStyle(2, OCHRE, 0.9);
+    g.strokeRect(-8, -8, w + 16, h + 16);
+    g.fillStyle(INK, 1);
+    g.fillRect(0, 0, w, h);
 
-    // Reel slot backgrounds
     const reelWidth = w / 3;
     for (let i = 0; i < 3; i++) {
       const rx = reelWidth * i + 8;
       const rw = reelWidth - 16;
-      g.fillStyle(0x000d1a, 1);
-      g.fillRoundedRect(rx, 15, rw, h - 50, 4);
-      g.lineStyle(1, 0x003366, 0.5);
-      g.strokeRoundedRect(rx, 15, rw, h - 50, 4);
+      g.fillStyle(0x1d2b3d, 1);
+      g.fillRect(rx, 15, rw, h - 50);
+      g.lineStyle(1, MIST, 0.35);
+      g.strokeRect(rx, 15, rw, h - 50);
     }
   }
 
@@ -115,7 +115,7 @@ export class LotteryDisplay {
     const t = 5;    // segment thickness
 
     // Dim background for "off" segments (LCD ghost effect)
-    const dimColor = 0x0a1a2a;
+    const dimColor = 0x2b3a4d;
     const dimAlpha = 0.4;
 
     // Top
@@ -183,9 +183,7 @@ export class LotteryDisplay {
     if (this.attractTimer < 1500) {
       const t = this.attractTimer / 1500;
       const brightness = Math.sin(t * Math.PI) * 0.7 + 0.3;
-      const r = Math.floor(brightness * 0x00);
-      const gb = Math.floor(brightness * 0xff);
-      const color = (r << 16) | (gb << 8) | 0xcc;
+      const color = shade(PAPER, brightness);
       this.reelColors = [color, color, color];
       this.displayValues = [8, 8, 8];
       this.renderSegments();
@@ -198,7 +196,7 @@ export class LotteryDisplay {
       const digit = Math.floor(elapsed / 150) % 10;
       const reelIndex = Math.floor(elapsed / 50) % 3;
       this.displayValues[reelIndex] = digit;
-      this.reelColors = [0x00ffcc, 0x00ffcc, 0x00ffcc];
+      this.reelColors = [PAPER, PAPER, PAPER];
       this.renderSegments();
       return;
     }
@@ -206,7 +204,7 @@ export class LotteryDisplay {
     // Phase 2: flash "---" then settle to dim dashes (4000-5000ms)
     if (this.attractTimer < 5000) {
       const flash = Math.sin(this.attractTimer * 0.02) > 0;
-      this.reelColors = flash ? [0x00ffcc, 0x00ffcc, 0x00ffcc] : [0x003333, 0x003333, 0x003333];
+      this.reelColors = flash ? [PAPER, PAPER, PAPER] : [DIM, DIM, DIM];
       this.displayValues = [0, 0, 0];
       this.renderSegments();
       // Draw dashes instead of digits
@@ -216,7 +214,7 @@ export class LotteryDisplay {
       const cy = this.height / 2 - 8;
       for (let i = 0; i < 3; i++) {
         const cx = reelWidth * i + reelWidth / 2;
-        const color = flash ? 0x00ffcc : 0x003333;
+        const color = flash ? PAPER : DIM;
         this.drawHSegment(g, cx - 15, cy, 30, 5, color, flash ? 0.8 : 0.3);
       }
       return;
@@ -244,14 +242,9 @@ export class LotteryDisplay {
       const digit = Math.floor((cycle / speeds[i]!) * 10);
 
       // Brightness pulses gently: visible base with a slow sine wave
-      const pulse = 0.45 + Math.sin((this.idleTimer + i * 500) * 0.002) * 0.2;
+      const pulse = 0.3 + Math.sin((this.idleTimer + i * 500) * 0.002) * 0.12;
 
-      // Color shifts between bright teal and cyan
-      const hueShift = Math.sin((this.idleTimer + i * 1000) * 0.001);
-      const r = 0x00;
-      const green = Math.floor(0x88 + hueShift * 0x30);
-      const blue = Math.floor(0x99 + hueShift * 0x25);
-      const color = (r << 16) | (green << 8) | blue;
+      const color = PAPER;
 
       const cx = reelWidth * i + reelWidth / 2;
       this.drawSegmentDigit(g, cx, cy, digit, color, pulse);
@@ -279,7 +272,7 @@ export class LotteryDisplay {
     ];
 
     this.statusText.setText('');
-    this.reelColors = [0x00ffcc, 0x00ffcc, 0x00ffcc];
+    this.reelColors = [PAPER, PAPER, PAPER];
   }
 
   /** Timers follow elapsed time, not frames, so a 120Hz screen does not flash twice as fast. */
@@ -306,7 +299,7 @@ export class LotteryDisplay {
           if (Math.floor(now / 70) !== Math.floor((now - 16) / 70)) {
             this.displayValues[i] = Math.floor(Math.random() * 10);
           }
-          this.reelColors[i] = 0x00ffcc;
+          this.reelColors[i] = PAPER;
         } else {
           // Stopped
           this.displayValues[i] = result.reelValues[i]!;
@@ -327,12 +320,12 @@ export class LotteryDisplay {
         const reachLabel = result.reachType === 'premium' ? 'PREMIUM REACH!'
           : result.reachType === 'super' ? 'SUPER REACH!'
           : 'REACH!';
-        const reachColor = result.reachType === 'premium' ? 0xffd700
-          : result.reachType === 'super' ? 0xff3366
-          : 0x00ffcc;
-        const reachColorStr = result.reachType === 'premium' ? '#ffd700'
-          : result.reachType === 'super' ? '#ff3366'
-          : '#00ffcc';
+        const reachColor = result.reachType === 'premium' ? OCHRE
+          : result.reachType === 'super' ? VERMILION
+          : PAPER;
+        const reachColorStr = result.reachType === 'premium' ? css(OCHRE)
+          : result.reachType === 'super' ? css(VERMILION)
+          : css(PAPER);
 
         this.statusText.setText(reachLabel);
         this.statusText.setColor(reachColorStr);
@@ -344,7 +337,7 @@ export class LotteryDisplay {
 
         // Pulsing third reel during reach
         const pulse = Math.sin(now * 0.008) > 0;
-        this.reelColors[2] = pulse ? 0x00ffcc : 0x006655;
+        this.reelColors[2] = pulse ? PAPER : DIM;
       }
 
       // All stopped
@@ -360,7 +353,7 @@ export class LotteryDisplay {
       if (this.currentResult?.isJackpot) {
         this.flashTimer += deltaMs;
         const flash = Math.sin(this.flashTimer * 0.012) > 0;
-        const color = flash ? 0xffd700 : 0xff6600;
+        const color = flash ? OCHRE : VERMILION;
         this.reelColors = [color, color, color];
         this.renderSegments();
 
@@ -387,13 +380,13 @@ export class LotteryDisplay {
       this.displayState = 'resolved';
       const label = result.jackpotType === 'koatari' ? 'KOATARI!' : 'JACKPOT!';
       this.statusText.setText(label);
-      this.statusText.setColor('#ffd700');
-      this.statusText.setShadow(0, 0, '#ffd700', 10, true, true);
-      this.reelColors = [0xffd700, 0xffd700, 0xffd700];
+      this.statusText.setColor(css(OCHRE));
+      this.statusText.setShadow(0, 0, css(OCHRE), 10, true, true);
+      this.reelColors = [OCHRE, OCHRE, OCHRE];
       this.renderSegments();
     } else {
       // Show the miss result briefly, then return to idle animation
-      this.reelColors = [0x1a4444, 0x1a4444, 0x1a4444];
+      this.reelColors = [0x8d8778, 0x8d8778, 0x8d8778];
       this.renderSegments();
       this.statusText.setText('');
 

@@ -12,6 +12,7 @@ export class SetupView {
     this.container.innerHTML = `
       <div class="setup-screen">
         <div class="setup-content">
+          <span class="seal" aria-hidden="true">パチンコ</span>
           <h1 class="setup-title">PachinkoParlor</h1>
           <p class="setup-subtitle">Metaincognita Casino Simulator Suite</p>
 
@@ -27,7 +28,7 @@ export class SetupView {
             <span class="feature-tag">Authentic physics</span>
           </div>
 
-          <button id="start-btn" class="btn-primary">Start Playing &rarr;</button>
+          <button id="start-btn" class="btn-primary">Start playing &rarr;</button>
 
           <p class="setup-disclaimer">
             This is an educational simulator. No real money is used or exchanged.
@@ -40,7 +41,9 @@ export class SetupView {
     btn?.addEventListener('click', () => this.onStart());
   }
 
-  show(): void {
+  /** `playing`: a session is waiting at the machine. */
+  show(playing: boolean): void {
+    this.container.querySelector('#start-btn')!.innerHTML = `${playing ? 'Back to the machine' : 'Start playing'} &rarr;`;
     this.container.style.display = 'block';
   }
 

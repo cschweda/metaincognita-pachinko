@@ -1,4 +1,5 @@
 import { CATEGORY_SENSOR, CATEGORY_BALL } from '../utils/constants';
+import { LACQUER, MOSS, OCHRE } from '../art/palette';
 import { onBallEnter } from './onBallEnter';
 import type { CaptureBall } from './onBallEnter';
 
@@ -55,23 +56,23 @@ export class PayoutGate {
     this.graphics.clear();
 
     if (this.isOpen) {
-      // Open gate — glowing green
-      this.graphics.fillStyle(0x28a745, 0.4);
+      // Open gate — green
+      this.graphics.fillStyle(MOSS, 0.4);
       this.graphics.fillRect(this.x, this.y - 3, this.width, 8);
-      this.graphics.lineStyle(2, 0x28a745, 0.9);
+      this.graphics.lineStyle(2, MOSS, 0.9);
       this.graphics.strokeRect(this.x, this.y - 3, this.width, 8);
 
       // Pulse on ball entry
       if (this.pulseAlpha > 0) {
-        this.graphics.fillStyle(0x28a745, this.pulseAlpha * 0.5);
+        this.graphics.fillStyle(MOSS, this.pulseAlpha * 0.5);
         this.graphics.fillRect(this.x - 5, this.y - 8, this.width + 10, 18);
         this.pulseAlpha = Math.max(0, this.pulseAlpha - 0.03);
       }
     } else {
       // Closed gate — dim bar
-      this.graphics.fillStyle(0x656d76, 0.6);
+      this.graphics.fillStyle(LACQUER, 0.9);
       this.graphics.fillRect(this.x, this.y - 3, this.width, 6);
-      this.graphics.lineStyle(1, 0x30363d, 0.8);
+      this.graphics.lineStyle(1, OCHRE, 0.6);
       this.graphics.strokeRect(this.x, this.y - 3, this.width, 6);
     }
   }

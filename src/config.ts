@@ -8,7 +8,7 @@ export const GAME_CONFIG: Phaser.Types.Core.GameConfig = {
   width: BOARD_WIDTH,
   height: BOARD_HEIGHT,
   parent: 'game-container',
-  backgroundColor: '#1a1a1a',
+  backgroundColor: '#1d3a56',
   physics: {
     default: 'matter',
     matter: {

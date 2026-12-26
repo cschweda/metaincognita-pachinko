@@ -1,5 +1,6 @@
 import { CATEGORY_SENSOR, CATEGORY_BALL } from '../utils/constants';
 import { bridge } from '../utils/bridge';
+import { css, INK, LACQUER, PAPER, VERMILION } from '../art/palette';
 import { onBallEnter } from './onBallEnter';
 import type { CaptureBall } from './onBallEnter';
 
@@ -61,12 +62,12 @@ export class StartChakker {
         fontSize: '14px',
         fontFamily: '-apple-system, sans-serif',
         fontStyle: 'bold',
-        color: '#00ffcc',
+        color: css(PAPER),
         align: 'center',
       },
     );
     text.setOrigin(0.5, 1);
-    text.setShadow(0, 0, '#00ffcc', 6, true, true);
+    text.setStroke(css(INK), 4);
     this.floatingTexts.push({ text, startTime: this.scene.time.now });
   }
 
@@ -75,26 +76,36 @@ export class StartChakker {
     const cx = this.x + this.width / 2;
     const cy = this.y + this.height / 2;
 
-    // Base gate — glowing teal outline with label
-    const baseAlpha = 0.25 + Math.sin(this.scene.time.now * 0.003) * 0.08;
-    this.graphics.fillStyle(0x4ecdc4, baseAlpha);
-    this.graphics.fillRect(this.x, this.y, this.width, this.height);
-    this.graphics.lineStyle(2, 0x4ecdc4, 0.6);
-    this.graphics.strokeRect(this.x, this.y, this.width, this.height);
-
-    // Small arrows pointing down into the gate
-    this.graphics.fillStyle(0x4ecdc4, 0.5);
-    this.graphics.fillTriangle(cx - 8, this.y - 6, cx, this.y, cx + 8, this.y - 6);
+    // The pocket, under a torii: two posts, a tie beam and a lintel. The posts are
+    // paint, not bodies; the ball falls between them into the sensor.
+    const g = this.graphics;
+    g.fillStyle(PAPER, 0.18 + Math.sin(this.scene.time.now * 0.003) * 0.08);
+    g.fillRect(this.x, this.y, this.width, this.height);
+    const beam = (dx: number, y: number, h: number, color: number): void => {
+      g.fillStyle(INK, 1);
+      g.fillRect(cx - dx - 1, y - 1, dx * 2 + 2, h + 2);
+      g.fillStyle(color, 1);
+      g.fillRect(cx - dx, y, dx * 2, h);
+    };
+    for (const x of [this.x - 5, this.x + this.width]) {
+      g.fillStyle(INK, 1);
+      g.fillRect(x - 1, this.y - 9, 7, this.height + 10);
+      g.fillStyle(VERMILION, 1);
+      g.fillRect(x, this.y - 8, 5, this.height + 8);
+    }
+    beam(20, this.y - 3, 2, VERMILION);
+    beam(26, this.y - 10, 4, VERMILION);
+    beam(28, this.y - 12, 2, LACQUER);
 
     // Bright flash on hit
     if (this.pulseAlpha > 0) {
       // Bright center flash
-      this.graphics.fillStyle(0x00ffcc, this.pulseAlpha * 0.7);
+      this.graphics.fillStyle(PAPER, this.pulseAlpha * 0.7);
       this.graphics.fillRect(this.x - 8, this.y - 8, this.width + 16, this.height + 16);
 
       // Expanding ring
       const ringRadius = 20 + (1 - this.pulseAlpha) * 30;
-      this.graphics.lineStyle(2, 0x00ffcc, this.pulseAlpha * 0.5);
+      this.graphics.lineStyle(2, PAPER, this.pulseAlpha * 0.5);
       this.graphics.strokeCircle(cx, cy, ringRadius);
 
       this.pulseAlpha = Math.max(0, this.pulseAlpha - 0.025);

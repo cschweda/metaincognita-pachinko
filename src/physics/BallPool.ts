@@ -2,6 +2,7 @@ import {
   BALL_RADIUS, MAX_BALLS, EXIT_ZONE_Y,
   CATEGORY_BALL, CATEGORY_PIN, CATEGORY_WALL, CATEGORY_GATE, CATEGORY_SENSOR,
 } from '../utils/constants';
+import { INK } from '../art/palette';
 import { getTuning } from './PhysicsConfig';
 import { bridge } from '../utils/bridge';
 import type { GameEventMap } from '../utils/bridge';
@@ -148,7 +149,9 @@ export class BallPool {
       const { x, y } = slot.body.position;
 
       // Chrome/silver ball with highlight
-      this.graphics.fillStyle(0xC0C0C0, 1);
+      this.graphics.fillStyle(INK, 1);
+      this.graphics.fillCircle(x, y, BALL_RADIUS + 1.2);
+      this.graphics.fillStyle(0xDDDCD4, 1);
       this.graphics.fillCircle(x, y, BALL_RADIUS);
       // Specular highlight
       this.graphics.fillStyle(0xFFFFFF, 0.6);
