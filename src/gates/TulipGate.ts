@@ -1,4 +1,5 @@
 import { CATEGORY_SENSOR, CATEGORY_BALL } from '../utils/constants';
+import { INK, OCHRE, PAPER } from '../art/palette';
 import { onBallEnter } from './onBallEnter';
 import type { CaptureBall } from './onBallEnter';
 
@@ -69,7 +70,7 @@ export class TulipGate {
       const g = this.graphics;
 
       // Left wing (angled out)
-      g.fillStyle(0xffd700, 0.7);
+      g.fillStyle(OCHRE, 0.7);
       g.beginPath();
       g.moveTo(this.x - 2, this.y - 4);
       g.lineTo(this.x - 14, this.y - 10);
@@ -88,18 +89,18 @@ export class TulipGate {
       g.fillPath();
 
       // Center catch area
-      g.fillStyle(0xffd700, 0.9);
+      g.fillStyle(OCHRE, 0.9);
       g.fillRect(this.x - 3, this.y - 5, 6, 10);
 
       // Glow outline
-      g.lineStyle(1, 0xffd700, 0.4);
+      g.lineStyle(1, OCHRE, 0.4);
       g.strokeCircle(this.x, this.y, 16);
     } else {
       // Closed tulip — narrow vertical bar
       const g = this.graphics;
-      g.fillStyle(0x8b949e, 0.5);
+      g.fillStyle(PAPER, 0.8);
       g.fillRect(this.x - 2, this.y - 7, 4, 14);
-      g.lineStyle(1, 0x656d76, 0.6);
+      g.lineStyle(1, INK, 1);
       g.strokeRect(this.x - 2, this.y - 7, 4, 14);
     }
   }

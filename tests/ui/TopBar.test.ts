@@ -8,10 +8,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { TopBar } from '../../src/ui/TopBar';
 import { HUB_URL, HUB_WORDMARK } from '../../src/ui/HubExit';
 
-function mountTopBar(onNavigate: (view: string) => void = () => {}) {
+function mountTopBar(onStart: () => void = () => {}) {
   const el = document.createElement('header');
   document.body.appendChild(el);
-  const bar = new TopBar(el, onNavigate);
+  const bar = new TopBar(el, onStart);
   const link = el.querySelector('[data-test="hub-link"]') as HTMLAnchorElement;
   return { bar, el, link };
 }
@@ -34,17 +34,17 @@ describe('hub exit', () => {
   });
 
   it('is a real anchor, not an in-app view swap', () => {
-    const onNavigate = vi.fn();
-    const { link } = mountTopBar(onNavigate);
+    const onStart = vi.fn();
+    const { link } = mountTopBar(onStart);
 
     expect(link.tagName).toBe('A');
     expect(link.hasAttribute('href')).toBe(true);
-    expect(onNavigate).not.toHaveBeenCalled();
+    expect(onStart).not.toHaveBeenCalled();
   });
 
   it('leaves the SPA — nothing intercepts the click', () => {
-    const onNavigate = vi.fn();
-    const { link } = mountTopBar(onNavigate);
+    const onStart = vi.fn();
+    const { link } = mountTopBar(onStart);
 
     // If anything ever routed this through ViewManager it would have to
     // preventDefault() to stop the browser leaving. Nothing may. We catch the
@@ -63,7 +63,7 @@ describe('hub exit', () => {
     link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 
     expect(interceptedByApp).toBe(false);
-    expect(onNavigate).not.toHaveBeenCalled();
+    expect(onStart).not.toHaveBeenCalled();
   });
 
   it('opens in the same tab — this is an exit, not a side trip', () => {
@@ -89,16 +89,19 @@ describe('hub exit', () => {
     expect(link.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('survives every tab state the app can put the bar in', () => {
-    const { bar, el } = mountTopBar();
+  it('stays put beside the way back to the start screen', () => {
+    const onStart = vi.fn();
+    const { bar, el } = mountTopBar(onStart);
+    const back = el.querySelector('[data-test="back-to-start"]') as HTMLButtonElement;
+    const brand = el.querySelector('.brand-game') as HTMLElement;
 
-    // Whatever ViewManager does to the tabs, the exit stays put.
-    bar.hideTabs();
-    bar.setActiveTab(null);
+    bar.setAtStart(true);
+    expect([back.hidden, brand.hidden]).toEqual([true, false]);
+    bar.setAtStart(false);
+    expect([back.hidden, brand.hidden]).toEqual([false, true]);
     expect(el.querySelector('[data-test="hub-link"]')).not.toBeNull();
 
-    bar.showTabs();
-    bar.setActiveTab('analysis');
-    expect(el.querySelector('[data-test="hub-link"]')).not.toBeNull();
+    back.click();
+    expect(onStart).toHaveBeenCalledOnce();
   });
 });

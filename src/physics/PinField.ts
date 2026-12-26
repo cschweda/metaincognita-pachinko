@@ -1,5 +1,6 @@
 import type { PinLayout } from '../types/layout';
 import { PIN_RADIUS, CATEGORY_PIN, CATEGORY_BALL, CATEGORY_WALL } from '../utils/constants';
+import { INK } from '../art/palette';
 import { getTuning } from './PhysicsConfig';
 
 export class PinField {
@@ -124,7 +125,9 @@ export class PinField {
 
   draw(g: Phaser.GameObjects.Graphics): void {
     for (const { position } of this.pinBodies) {
-      g.fillStyle(0xC9A94E, 1);
+      g.fillStyle(INK, 0.85); // a key line, as in the print
+      g.fillCircle(position.x, position.y, PIN_RADIUS + 1);
+      g.fillStyle(0xE0BC62, 1);
       g.fillCircle(position.x, position.y, PIN_RADIUS);
       g.fillStyle(0xE8D48B, 0.6);
       g.fillCircle(position.x - 0.5, position.y - 0.5, PIN_RADIUS * 0.4);

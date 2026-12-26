@@ -13,6 +13,8 @@ import { HeatmapTracker } from '../stats/HeatmapTracker';
 import { GameState } from '../types/state';
 import { bridge } from '../utils/bridge';
 import { BOARD_WIDTH, BOARD_HEIGHT } from '../utils/constants';
+import { LACQUER, MIST, OCHRE, VERMILION } from '../art/palette';
+import { isDialogOpen } from '../ui/InfoDialog';
 import layoutData from '../layouts/default.json';
 
 export class BoardScene extends Phaser.Scene {
@@ -50,6 +52,7 @@ export class BoardScene extends Phaser.Scene {
     this.stateMachine = new GameStateMachine();
 
     // Board background
+    this.add.image(0, 0, 'board').setOrigin(0);
     this.boardGraphics = this.add.graphics();
     this.drawBoard();
 
@@ -73,7 +76,7 @@ export class BoardScene extends Phaser.Scene {
 
     // 3. Launcher dial (UI overlay, topmost)
     const keys = new HeldKeys(['Space', 'ArrowLeft', 'ArrowRight'],
-      () => this.game.canvas.offsetParent !== null); // false on the History and Analysis tabs
+      () => this.game.canvas.offsetParent !== null && !isDialogOpen()); // off screen on the other views
     this.launcherDial = new LauncherDial(this, this.field.ballPool, this.economy, keys);
 
     // 4. Mode overlay (border glow for fever/jitan)
@@ -151,15 +154,14 @@ export class BoardScene extends Phaser.Scene {
   // ---- Drawing ----
 
   private drawBoard(): void {
+    // The print, with lacquered wood down both sides where the walls are
     const g = this.boardGraphics;
-    g.fillStyle(0x1a1a1a, 1);
-    g.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
-    g.lineStyle(3, 0x30363d, 1);
-    g.strokeRect(28, 0, 704, BOARD_HEIGHT);
-    g.fillStyle(0x161b22, 1);
-    g.fillRect(748, 0, 44, BOARD_HEIGHT);
-    g.lineStyle(1, 0x30363d, 0.5);
-    g.strokeRect(748, 0, 44, BOARD_HEIGHT);
+    g.fillStyle(LACQUER, 1);
+    g.fillRect(0, 0, 32, BOARD_HEIGHT);
+    g.fillRect(728, 0, BOARD_WIDTH - 728, BOARD_HEIGHT);
+    g.lineStyle(2, OCHRE, 0.7);
+    g.lineBetween(31, 0, 31, BOARD_HEIGHT);
+    g.lineBetween(729, 0, 729, BOARD_HEIGHT);
   }
 
   // ---- Mode visuals ----
@@ -171,19 +173,19 @@ export class BoardScene extends Phaser.Scene {
     if (state === GameState.KAKUHEN) {
       // Fever mode — pulsing red/gold border glow
       const pulse = 0.3 + Math.sin(Date.now() * 0.005) * 0.15;
-      this.modeOverlay.lineStyle(4, 0xff3333, pulse);
+      this.modeOverlay.lineStyle(4, VERMILION, pulse);
       this.modeOverlay.strokeRect(30, 2, 700, 996);
-      this.modeOverlay.lineStyle(2, 0xffd700, pulse * 0.7);
+      this.modeOverlay.lineStyle(2, OCHRE, pulse * 0.7);
       this.modeOverlay.strokeRect(32, 4, 696, 992);
     } else if (state === GameState.JITAN) {
-      // Jitan mode — subtle blue border pulse
+      // Jitan mode — subtle grey-blue border pulse
       const pulse = 0.2 + Math.sin(Date.now() * 0.004) * 0.1;
-      this.modeOverlay.lineStyle(3, 0x17a2b8, pulse);
+      this.modeOverlay.lineStyle(3, MIST, pulse);
       this.modeOverlay.strokeRect(30, 2, 700, 996);
     } else if (state === GameState.PAYOUT) {
       // Payout — gold border
       const pulse = 0.3 + Math.sin(Date.now() * 0.006) * 0.2;
-      this.modeOverlay.lineStyle(3, 0xffd700, pulse);
+      this.modeOverlay.lineStyle(3, OCHRE, pulse);
       this.modeOverlay.strokeRect(30, 2, 700, 996);
     }
   }

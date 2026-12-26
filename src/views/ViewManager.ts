@@ -4,6 +4,9 @@ import { HistoryView } from './HistoryView';
 import { AnalysisView } from './AnalysisView';
 import { releaseFocusAfterPointer } from '../ui/releaseFocus';
 import { TopBar } from '../ui/TopBar';
+import { BottomBar } from '../ui/BottomBar';
+import { bridge } from '../utils/bridge';
+import { GameState } from '../types/state';
 import { initCasinoAudio, play } from '../audio/casinoAudio';
 import { GameSound } from '../audio/GameSound';
 import { HistoryLog } from '../stats/HistoryLog';
@@ -17,6 +20,7 @@ export class ViewManager {
   private historyView!: HistoryView;
   private analysisView!: AnalysisView;
   private topBar!: TopBar;
+  private bottomBar!: BottomBar;
   private sound!: GameSound;
   private currentView: ViewName = 'setup';
 
@@ -40,15 +44,21 @@ export class ViewManager {
     initCasinoAudio();
     this.sound = new GameSound();
 
-    this.topBar = new TopBar(topBarEl, (view: string) => {
+    const bottomBarEl = document.getElementById('bottom-bar')!;
+    const go = (view: ViewName): void => {
       play('button');
-      this.showView(view as ViewName);
-    });
+      this.showView(view);
+      if (view === 'game') this.gameView.startGame(); // does nothing once it runs
+    };
+    this.topBar = new TopBar(topBarEl, () => go('setup'));
+    this.bottomBar = new BottomBar(bottomBarEl, (view) => go(view as ViewName));
+    this.setupView = new SetupView(setupEl, () => go('game'));
 
-    this.setupView = new SetupView(setupEl, () => {
-      play('button');
-      this.showView('game');
-      this.gameView.startGame();
+    // A win turns the sky behind the machine to a red dawn, until the fever ends.
+    // The mode changes only after the digits stop, so the sky never tells early.
+    const main = gameEl.parentElement!;
+    bridge.on('mode:changed', ({ mode }) => {
+      main.classList.toggle('dawn', mode === GameState.PAYOUT || mode === GameState.KAKUHEN);
     });
 
     this.gameView = new GameView(gameEl);
@@ -56,6 +66,7 @@ export class ViewManager {
     this.analysisView = new AnalysisView(analysisEl, this.sessionTracker);
 
     releaseFocusAfterPointer(topBarEl);
+    releaseFocusAfterPointer(bottomBarEl);
     releaseFocusAfterPointer(gameEl);
 
     this.showView('setup');
@@ -70,29 +81,21 @@ export class ViewManager {
     this.historyView.hide();
     this.analysisView.hide();
 
-    // The top bar itself is never hidden — it carries the hub exit, which has to
-    // be reachable from every view. Only the tabs come and go: on setup there is
-    // no session yet, so there is nowhere for them to navigate to.
+    // Both bars are never hidden: they carry the way out and the way around
+    this.topBar.setAtStart(name === 'setup');
+    this.bottomBar.setActive(name);
     switch (name) {
       case 'setup':
-        this.setupView.show();
-        this.topBar.setActiveTab(null);
-        this.topBar.hideTabs();
+        this.setupView.show(this.gameView.getGame() !== null);
         break;
       case 'game':
         this.gameView.show();
-        this.topBar.setActiveTab('game');
-        this.topBar.showTabs();
         break;
       case 'history':
         this.historyView.show();
-        this.topBar.setActiveTab('history');
-        this.topBar.showTabs();
         break;
       case 'analysis':
         this.analysisView.show();
-        this.topBar.setActiveTab('analysis');
-        this.topBar.showTabs();
         break;
     }
   }

@@ -27,7 +27,7 @@ export class AnalysisView {
 
     this.container.innerHTML = `
       <div class="analysis-page">
-        <h2>Statistical Analysis</h2>
+        <h2>The Lab</h2>
 
         <div class="analysis-grid">
           <!-- Probability Convergence -->
@@ -121,14 +121,14 @@ export class AnalysisView {
     return `
       <svg viewBox="0 0 ${w} ${h}" class="chart-svg">
         <!-- Expected rate -->
-        <path d="${expectedPath}" fill="none" stroke="#4ecdc4" stroke-width="1" stroke-dasharray="4,3" opacity="0.6"/>
-        <text x="${w - pad + 4}" y="${expectedY + 4}" fill="#4ecdc4" font-size="9" opacity="0.7">exp.</text>
+        <path d="${expectedPath}" fill="none" stroke="var(--teal)" stroke-width="1" stroke-dasharray="4,3" opacity="0.6"/>
+        <text x="${w - pad + 4}" y="${expectedY + 4}" fill="var(--teal)" font-size="9">exp.</text>
         <!-- Actual rate -->
-        <path d="${actualPath}" fill="none" stroke="#dc3545" stroke-width="1.5" opacity="0.8"/>
+        <path d="${actualPath}" fill="none" stroke="var(--red)" stroke-width="1.5" opacity="0.8"/>
         <!-- Axis -->
-        <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="#30363d" stroke-width="1"/>
-        <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h - pad}" stroke="#30363d" stroke-width="1"/>
-        <text x="${w / 2}" y="${h - 5}" fill="#656d76" font-size="9" text-anchor="middle">Spins</text>
+        <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="var(--border)" stroke-width="1"/>
+        <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h - pad}" stroke="var(--border)" stroke-width="1"/>
+        <text x="${w / 2}" y="${h - 5}" fill="var(--text-dim)" font-size="9" text-anchor="middle">Spins</text>
       </svg>
     `;
   }
@@ -151,9 +151,9 @@ export class AnalysisView {
 
     return `
       <svg viewBox="0 0 ${w} ${h}" class="chart-svg">
-        <line x1="${pad}" y1="${zeroY}" x2="${w - pad}" y2="${zeroY}" stroke="#30363d" stroke-width="1" stroke-dasharray="3,3"/>
-        <path d="${path}" fill="none" stroke="#ffd700" stroke-width="1.5" opacity="0.8"/>
-        <text x="${w - pad + 4}" y="${zeroY - 4}" fill="#656d76" font-size="9">0</text>
+        <line x1="${pad}" y1="${zeroY}" x2="${w - pad}" y2="${zeroY}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3"/>
+        <path d="${path}" fill="none" stroke="var(--gold)" stroke-width="1.5" opacity="0.8"/>
+        <text x="${w - pad + 4}" y="${zeroY - 4}" fill="var(--text-dim)" font-size="9">0</text>
       </svg>
     `;
   }
@@ -192,7 +192,7 @@ export class AnalysisView {
     const types = [
       { key: 'none', label: 'No reach', color: 'var(--text-muted)' },
       { key: 'normal', label: 'Normal', color: 'var(--teal)' },
-      { key: 'super', label: 'Super', color: '#ff3366' },
+      { key: 'super', label: 'Super', color: 'var(--red)' },
       { key: 'premium', label: 'Premium', color: 'var(--gold)' },
     ];
 
