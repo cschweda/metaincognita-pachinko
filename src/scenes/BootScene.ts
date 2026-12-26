@@ -1,12 +1,13 @@
+import boardArt from '../art/board.svg?url';
+import { BOARD_WIDTH, BOARD_HEIGHT } from '../utils/constants';
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super({ key: 'BootScene' });
   }
 
   preload(): void {
-    // Phase 1: no external assets to load.
-    // Pins and balls are rendered with graphics primitives.
-    // Future phases will load theme assets here.
+    this.load.svg('board', boardArt, { width: BOARD_WIDTH, height: BOARD_HEIGHT });
   }
 
   create(): void {

@@ -4,6 +4,14 @@ All notable changes to PachinkoParlor are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **A new look, in the manner of nineteenth-century Japanese woodblock prints.** Mount Fuji, a red sun and a curling wave stand behind the machine; the board is an indigo dusk over a patterned sea; the start gate is a red torii; the panels are paper and ink. Fever turns the mountain red. The board, odds and payouts are unchanged.
+- **A bottom bar in every view**, as in the slots simulator: Game, History, Stats, Story and Lab (the Analysis page). It replaces the tabs at the top.
+- **Stats** puts the session in plain words: spent, worth now, overall. **Story** tells how pachinko got here. Both open over the view you are in, and the game keys wait until you close them.
+- **← Start** in the top bar goes back to the start screen. Your session is kept.
+- A new og:image in the same style.
+
 ### Changed
 
 - Game sounds are a little louder than the casino crowd, as they are when you stand at the table. The quieter ones (chips, clicks, buttons) no longer get lost in it.

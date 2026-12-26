@@ -2,6 +2,7 @@ import {
   DIAL_MAX_ROTATION, DIAL_RADIUS, DEAD_ZONE_THRESHOLD,
   MIN_LAUNCH_VELOCITY, MAX_LAUNCH_VELOCITY,
 } from '../utils/constants';
+import { LACQUER, MIST, OCHRE, VERMILION } from '../art/palette';
 import { getTuning } from '../physics/PhysicsConfig';
 import type { BallPool } from '../physics/BallPool';
 import type { BallEconomy } from '../economy/BallEconomy';
@@ -161,15 +162,15 @@ export class LauncherDial {
     const cy = this.dialCenterY;
     const r = DIAL_RADIUS;
 
-    this.graphics.fillStyle(0x21262d, 1);
+    this.graphics.fillStyle(LACQUER, 1);
     this.graphics.fillCircle(cx, cy, r);
-    this.graphics.lineStyle(2, 0x30363d, 1);
+    this.graphics.lineStyle(2, OCHRE, 1);
     this.graphics.strokeCircle(cx, cy, r);
 
     const arcAngle = this.power * DIAL_MAX_ROTATION * (Math.PI / 180);
     if (this.power > 0) {
       const startAngle = Math.PI * 0.75;
-      this.graphics.lineStyle(4, this.power > DEAD_ZONE_THRESHOLD ? 0xffd700 : 0x656d76, 1);
+      this.graphics.lineStyle(4, this.power > DEAD_ZONE_THRESHOLD ? VERMILION : MIST, 1);
       this.graphics.beginPath();
       this.graphics.arc(cx, cy, r - 6, startAngle, startAngle + arcAngle, false);
       this.graphics.strokePath();
@@ -178,7 +179,7 @@ export class LauncherDial {
     const notchAngle = Math.PI * 0.75 + arcAngle;
     const nx = cx + Math.cos(notchAngle) * (r - 12);
     const ny = cy + Math.sin(notchAngle) * (r - 12);
-    this.graphics.fillStyle(this.power > DEAD_ZONE_THRESHOLD ? 0xffd700 : 0x8b949e, 1);
+    this.graphics.fillStyle(this.power > DEAD_ZONE_THRESHOLD ? VERMILION : MIST, 1);
     this.graphics.fillCircle(nx, ny, 5);
   }
 

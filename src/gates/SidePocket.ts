@@ -1,4 +1,5 @@
 import { CATEGORY_SENSOR, CATEGORY_BALL } from '../utils/constants';
+import { INK, OCHRE } from '../art/palette';
 import { onBallEnter } from './onBallEnter';
 import type { CaptureBall } from './onBallEnter';
 
@@ -30,10 +31,10 @@ export class SidePocket {
 
     // Draw static appearance
     const graphics = scene.add.graphics();
-    const color = pocketType === 'dead' ? 0x656d76 : 0xb8960b;
-    graphics.fillStyle(color, 0.2);
+    const color = pocketType === 'dead' ? INK : OCHRE;
+    graphics.fillStyle(color, 0.45);
     graphics.fillRect(x, y, width, height);
-    graphics.lineStyle(1, color, 0.5);
+    graphics.lineStyle(1, color, 0.9);
     graphics.strokeRect(x, y, width, height);
 
     onBallEnter(scene, label, () => true, capture, onBallEntry);

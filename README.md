@@ -1,4 +1,4 @@
-![PachinkoParlor](public/assets/brand/og-image.png)
+![PachinkoParlor: a pachinko board between Mount Fuji and a great curling wave, in the manner of a Japanese woodblock print](public/assets/brand/og-image.png)
 
 # PachinkoParlor
 
@@ -18,6 +18,17 @@ PachinkoParlor models both systems that define modern Digipachi:
 
 2. **The Digital Lottery** — when a ball enters the start chakker, it triggers a 3-reel slot display rendered with authentic 7-segment LED digits. The RNG determines the outcome before the animation plays. Jackpots trigger payout mode with timed rounds.
 
+### The Look
+
+![The game: an indigo board with a red sun and Mount Fuji behind the pins, set in a woodblock landscape, with a paper panel of statistics beside it](docs/images/game.jpg)
+
+The game is drawn in the manner of nineteenth-century Japanese woodblock prints: flat inks, a dark key line, and skies shaded from one color into another. The start gate is a red torii. When a jackpot or a fever begins, the mountain behind the machine turns red. The sky changes only after the digits have stopped, so it never gives a result away. All the pictures are original and live in `src/art/`.
+
+### Getting Around
+
+- **Bottom bar, in every view:** Game, History, **Stats** (what you spent and what it is worth now), **Story** (how pachinko got here) and **Lab** (charts of your session).
+- **Top bar:** **← Start** goes back to the start screen and keeps your session. The Metaincognita button leaves for the rest of the casino.
+
 ### Features
 
 - Real-time ball physics with configurable gravity (Slow / Normal / Fast)
@@ -36,7 +47,6 @@ PachinkoParlor models both systems that define modern Digipachi:
 - Contextual hints guiding new players
 - Stuck ball detection and auto-nudge
 - A measured house edge: an automated test fires thousands of balls at the real board and fails if the player ever has the advantage
-- Metaincognita dark-mode design system
 
 ---
 
@@ -109,8 +119,8 @@ PachinkoParlor uses a **split architecture**: the game canvas runs in Phaser 3, 
 
 ```
 DOM Layer (TypeScript + HTML/CSS)
-  Setup Screen  |  Game Screen          |  History (Phase 4)
-                |  Phaser Canvas + DOM  |  Analysis (Phase 4)
+  Setup Screen  |  Game Screen          |  History          
+                |  Phaser Canvas + DOM  |  Lab (Analysis)    
                 |  Stats Column (DOM)   |
                 |                       |
                 |    GameBridge         |
@@ -173,9 +183,14 @@ src/
 
   ui/                        DOM UI components
     StatsColumn.ts           Stats panel (bankroll, spins, analysis)
-    TopBar.ts                Navigation + branding
+    TopBar.ts                Hub exit, way back to the start screen, sound
+    BottomBar.ts             Game, History, Stats, Story, Lab
+    StatsDialog.ts           The session in plain words
+    StoryDialog.ts           Where pachinko came from (text in story.ts)
     SoundSwitches.ts         The Game sound and Casino crowd switches
     DevPanel.ts              Physics tuning (press D)
+
+  art/                       The woodblock prints (SVG) and the ink palette
 
   layouts/
     default.json             Masamura gauge board layout
@@ -197,7 +212,7 @@ src/
 
 1. **Set your power** — press right arrow to increase the launcher dial. The sweet spot is 40-70% (the stats panel will tell you).
 2. **Fire balls** — hold Space or click-drag the dial. Balls enter the pin field from the top and cascade through the pins. On a phone or tablet, use the Launcher panel under the board.
-3. **Hit the chakker** — balls that reach the teal center gate trigger a lottery spin on the LCD. Each entry also awards 3 balls.
+3. **Hit the chakker** — balls that reach the red torii gate in the center trigger a lottery spin on the LCD. Each entry also awards 3 balls.
 4. **Watch the reels** — three 7-segment digits spin and stop. If two match, it's a REACH (suspense pause). If all three match — JACKPOT.
 5. **Payout mode** — on jackpot, the bottom gate opens for 10 rounds. Aim balls into it for 15 balls per entry.
 6. **Manage your bankroll** — buy more balls (¥1,000 per 250) or cash out at the exchange rate (¥2.5/ball), which goes back into your balance.
@@ -249,7 +264,7 @@ src/
 - [x] **Phase 2** — Gates, pockets, digital lottery, game state machine, ball economy
 - [x] **Phase 3** — Kakuhen (fever mode), jitan, koatari, full state machine
 - [x] **Phase 4** — History view, analysis dashboard, heatmap, RNG transparency
-- [ ] **Phase 5** — Themes (Classic Gold, Neon Drift), accessibility, responsive layout
+- [x] **Phase 5** — Woodblock look, accessibility, responsive layout
 
 ---
 
