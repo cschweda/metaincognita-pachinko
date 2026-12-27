@@ -8,6 +8,7 @@ export interface BallEconomyState {
 
 export interface SessionStats {
   // Economy
+  yenBrought: number;          // what you came with, plus any practice money added
   ballsPurchased: number;      // total balls bought
   yenSpent: number;            // total virtual yen spent (ballsPurchased * 4)
   yenValue: number;            // current ball value at exchange rate (ballsOwned * 2.5)
@@ -44,8 +45,32 @@ export interface SessionStats {
   lifetimeSpins: number;
 }
 
+/** What the money bar shows. */
+export interface MoneyState {
+  money: number;               // balance plus the tray at the exchange rate
+  brought: number;
+  ballsLaunched: number;
+  ballsInPlay: number;
+  broke: boolean;              // no balls, none in play, and too little to buy more
+}
+
+/** The session, settled: brought + gapYen + boardYen + luckYen = left. */
+export interface SessionSummary {
+  brought: number;
+  left: number;
+  ballsBought: number;
+  ballsLaunched: number;
+  spins: number;
+  jackpots: number;
+  gapYen: number;              // bought at ¥4, exchanged at ¥2.50 (never positive)
+  boardYen: number;            // what the balls fired lose on average (never positive)
+  luckYen: number;             // everything else
+}
+
 export const BALL_COST_YEN = 4;          // ¥4 per ball (purchase price)
 export const BALL_EXCHANGE_YEN = 2.5;    // ¥2.5 per ball (exchange/cash-out value)
 export const PURCHASE_BATCH_SIZE = 250;  // 250 balls per purchase
 export const PURCHASE_BATCH_COST = BALL_COST_YEN * PURCHASE_BATCH_SIZE; // ¥1,000
 export const STARTING_BALANCE_YEN = 10000; // ¥10,000 starting virtual balance
+/** All the money in hand before the first ball: the first 250 are already bought. */
+export const STARTING_MONEY_YEN = STARTING_BALANCE_YEN - PURCHASE_BATCH_COST + PURCHASE_BATCH_SIZE * BALL_EXCHANGE_YEN;
