@@ -6,6 +6,7 @@ import { LACQUER, MIST, OCHRE, VERMILION } from '../art/palette';
 import { getTuning } from '../physics/PhysicsConfig';
 import type { BallPool } from '../physics/BallPool';
 import type { BallEconomy } from '../economy/BallEconomy';
+import { longRunReturn } from '../economy/boardReturns';
 import { bridge } from '../utils/bridge';
 
 /** The part of HeldKeys the launcher needs. */
@@ -23,6 +24,8 @@ export class LauncherDial {
   private power = 0;           // 0..1
   private dragPointer: Phaser.Input.Pointer | null = null;
   private panelFireHeld = false;
+  /** Set while the player is leaving: the balls in play finish, no more are fired. */
+  locked = false;
   private dialCenterX: number;
   private dialCenterY: number;
 
@@ -114,7 +117,7 @@ export class LauncherDial {
     if (this.dragPointer && !this.dragPointer.isDown) this.dragPointer = null;
 
     // Fire only when explicitly held: Space, the panel's fire button, or dragging the dial
-    const holdingFire = (this.keys.isHeld('Space') || this.panelFireHeld || this.dragPointer !== null) && this.power > DEAD_ZONE_THRESHOLD;
+    const holdingFire = !this.locked && (this.keys.isHeld('Space') || this.panelFireHeld || this.dragPointer !== null) && this.power > DEAD_ZONE_THRESHOLD;
 
     const interval = getTuning().launchInterval;
     if (holdingFire && (time - this.lastFireTime) > interval) {
@@ -150,7 +153,7 @@ export class LauncherDial {
 
     // Don't deduct a ball the pool can't physically spawn
     if (!this.ballPool.hasCapacity()) return;
-    if (!this.economy.launch()) return;
+    if (!this.economy.launch(longRunReturn(this.power, getTuning().gravityY))) return;
 
     this.ballPool.spawn(spawnX, spawnY, vx, vy);
   }

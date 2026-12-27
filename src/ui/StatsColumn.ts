@@ -420,7 +420,7 @@ export class StatsColumn {
     // Economy stats — pull from stats object when available
     const yenSpent = this.stats.yenSpent ?? PURCHASE_BATCH_COST;
     const yenCashedOut = this.stats.yenCashedOut ?? 0;
-    const balance = STARTING_BALANCE_YEN - yenSpent + yenCashedOut;
+    const balance = (this.stats.yenBrought ?? STARTING_BALANCE_YEN) - yenSpent + yenCashedOut;
     const cashoutValue = Math.floor(this.ballsOwned * BALL_EXCHANGE_YEN);
     const netYen = cashoutValue + yenCashedOut - yenSpent;
 
@@ -565,7 +565,7 @@ export class StatsColumn {
     if (hintEl) {
       if (this.isEmpty && this.ballsOwned <= 0) {
         hintEl.innerHTML = balance >= PURCHASE_BATCH_COST
-          ? '<span class="hint-action">Buy more balls to keep playing</span>'
+          ? '<span class="hint-neutral">Your tray is empty. Buy more, or go home with what you have.</span>'
           : '<span class="hint-alert">No balls or balance remaining</span>';
       } else if (this.currentMode === 'PAYOUT') {
         hintEl.innerHTML = '<span class="hint-action">Aim balls at the payout gate!</span>';
@@ -573,7 +573,7 @@ export class StatsColumn {
         const chain = this.stats.kakuhenChainDepth ?? 1;
         hintEl.innerHTML = `<span class="hint-fever">FEVER MODE! Odds boosted 10x ${chain > 1 ? `(chain x${chain})` : ''}</span>`;
       } else if (this.currentMode === 'JITAN') {
-        hintEl.innerHTML = '<span class="hint-action">TIME mode — fast spins, keep firing!</span>';
+        hintEl.innerHTML = '<span class="hint-action">TIME mode: the digits turn faster. The odds are the ordinary ones.</span>';
       } else if (this.dialPower <= 0) {
         hintEl.innerHTML = '<span class="hint-action">Press <kbd>&rarr;</kbd> or use the slider to set dial power</span>';
       } else if (this.dialPower <= 0.2) {

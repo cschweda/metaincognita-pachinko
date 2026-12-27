@@ -119,6 +119,14 @@ export class BoardScene extends Phaser.Scene {
     bridge.on('ball:lost', () => {
       this.economy.lose();
     });
+
+    bridge.on('economy:addMoney', () => this.economy.addMoney());
+
+    bridge.on('session:leaving', ({ leaving }) => {
+      this.launcherDial.locked = leaving;
+    });
+
+    this.economy.announce();
   }
 
   // ---- Payout mode ----
@@ -194,6 +202,12 @@ export class BoardScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     this.field.update(delta);
+    if (this.launcherDial.locked && this.economy.getState().ballsInPlay === 0) {
+      // Going home: the machine stops here, for good. A new session is a new page.
+      this.scene.pause();
+      bridge.emit({ type: 'session:ended', data: this.economy.summary() });
+      return;
+    }
     this.launcherDial.update(time);
     this.lotteryDisplay.update(delta);
 

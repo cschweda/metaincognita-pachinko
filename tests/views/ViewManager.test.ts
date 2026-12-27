@@ -110,4 +110,32 @@ describe('getting around', () => {
     });
     expect(seen).toEqual([false, true, true, false]);
   });
+
+  it('remembers the goal, and fixes it once you sit down', () => {
+    localStorage.clear();
+    new ViewManager().init();
+    const goals = () => [...document.querySelectorAll<HTMLInputElement>('[name="goal"]')];
+    expect(goals().map(g => g.value)).toEqual(['10500', '11000', '12000', 'practice']);
+    goals()[2]!.click();
+    expect(document.querySelector('[data-test="goal-odds"]')!.textContent).toContain('¥12,000');
+    document.getElementById('start-btn')!.click();
+    expect(document.querySelector('#money-bar')!.textContent).toContain('Goal ¥12,000');
+    (document.querySelector('[data-test="back-to-start"]') as HTMLButtonElement).click();
+    expect(document.querySelector('fieldset')!.disabled).toBe(true);
+    expect(localStorage.getItem('pachinko_goal')).toBe('12000');
+  });
+
+  it('settles the session when you go home, then offers a new one', () => {
+    new ViewManager().init();
+    item('game').click();
+    bridge.emit({
+      type: 'session:ended',
+      data: { brought: 10_000, left: 8200, ballsBought: 500, ballsLaunched: 700, spins: 90, jackpots: 1, gapYen: -750, boardYen: -400, luckYen: -650 },
+    });
+    const get = (id: string) => document.querySelector(`[data-test="${id}"]`)!.textContent;
+    expect(document.querySelector<HTMLElement>('.game-screen')!.hidden).toBe(true);
+    expect([get('left-with'), get('house'), get('luck'), get('ending-net')]).toEqual(['¥8,200', '−¥1,150', '−¥650', '−¥1,800']);
+    (document.querySelector('[data-test="back-to-start"]') as HTMLButtonElement).click();
+    expect(document.getElementById('start-btn')!.textContent).toContain('New session');
+  });
 });

@@ -48,11 +48,13 @@ export class ViewManager {
     const go = (view: ViewName): void => {
       play('button');
       this.showView(view);
-      if (view === 'game') this.gameView.startGame(); // does nothing once it runs
+      if (view === 'game') this.gameView.startGame(this.setupView.getGoal()); // does nothing once it runs
     };
+    // The surest clean slate: board, lottery, history and charts all begin again
+    const newSession = (): void => window.location.reload();
     this.topBar = new TopBar(topBarEl, () => go('setup'));
     this.bottomBar = new BottomBar(bottomBarEl, (view) => go(view as ViewName));
-    this.setupView = new SetupView(setupEl, () => go('game'));
+    this.setupView = new SetupView(setupEl, () => go('game'), newSession);
 
     // A win turns the sky behind the machine to a red dawn, until the fever ends.
     // The mode changes only after the digits stop, so the sky never tells early.
@@ -61,7 +63,9 @@ export class ViewManager {
       main.classList.toggle('dawn', mode === GameState.PAYOUT || mode === GameState.KAKUHEN);
     });
 
-    this.gameView = new GameView(gameEl);
+    bridge.on('session:ended', () => main.classList.remove('dawn'));
+
+    this.gameView = new GameView(gameEl, newSession);
     this.historyView = new HistoryView(historyEl, this.historyLog);
     this.analysisView = new AnalysisView(analysisEl, this.sessionTracker);
 
@@ -86,7 +90,7 @@ export class ViewManager {
     this.bottomBar.setActive(name);
     switch (name) {
       case 'setup':
-        this.setupView.show(this.gameView.getGame() !== null);
+        this.setupView.show(this.gameView.isOver() ? 'over' : this.gameView.getGame() !== null ? 'playing' : 'new');
         break;
       case 'game':
         this.gameView.show();

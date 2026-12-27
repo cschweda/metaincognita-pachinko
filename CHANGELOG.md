@@ -6,6 +6,10 @@ All notable changes to PachinkoParlor are documented here.
 
 ### Added
 
+- **Playing for money.** You sit down with ¥10,000 and choose what to leave with: ¥10,500, ¥11,000, ¥12,000, or just practice. Beside each goal are the chance of making it and the chance of going broke, for three dial settings.
+- **A money bar over the board**: everything you have, how far you are from the goal with a mark at what you brought, whether you're up or down, and **Go home**. At the goal it offers going home first.
+- **Going home** shows what you brought and left with, then divides the difference into the exchange's cut, the machine's cut and your luck.
+- Practice sessions can add another ¥10,000.
 - **A new look, in the manner of nineteenth-century Japanese woodblock prints.** Mount Fuji, a red sun and a curling wave stand behind the machine; the board is an indigo dusk over a patterned sea; the start gate is a red torii; the panels are paper and ink. Fever turns the mountain red. The board, odds and payouts are unchanged.
 - **A bottom bar in every view**, as in the slots simulator: Game, History, Stats, Story and Lab (the Analysis page). It replaces the tabs at the top.
 - **Stats** puts the session in plain words: spent, worth now, overall. **Story** tells how pachinko got here. Both open over the view you are in, and the game keys wait until you close them.
@@ -14,6 +18,8 @@ All notable changes to PachinkoParlor are documented here.
 
 ### Changed
 
+- The tray hint no longer urges you to buy more or keep firing.
+- The long-run return in the README is measured again with more balls: about 0.40 to 0.97 balls back for each one fired, not 0.45 to 0.85.
 - Game sounds are a little louder than the casino crowd, as they are when you stand at the table. The quieter ones (chips, clicks, buttons) no longer get lost in it.
 
 
