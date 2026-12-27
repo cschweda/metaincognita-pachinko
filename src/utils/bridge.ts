@@ -2,7 +2,7 @@
 // This is the ONLY connection between the Phaser game canvas and the DOM UI.
 
 import type { SpinResult } from '../lottery/SpinResult';
-import type { BallEconomyState, SessionStats } from '../types/economy';
+import type { BallEconomyState, MoneyState, SessionStats, SessionSummary } from '../types/economy';
 import type { GameState } from '../types/state';
 
 /** Every bridge event and its payload type (undefined = no payload). */
@@ -29,6 +29,10 @@ export interface GameEventMap {
   'economy:purchase:result': { success: boolean; balls: number };
   'economy:cashout': undefined;
   'economy:cashout:result': { value: number };
+  'economy:addMoney': undefined;        // practice sessions only
+  'money:updated': MoneyState;
+  'session:leaving': { leaving: boolean }; // stop firing, let the last balls fall
+  'session:ended': SessionSummary;
   'stats:updated': SessionStats;
   'toggle:heatmap': undefined;
 }

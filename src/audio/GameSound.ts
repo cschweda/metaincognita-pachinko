@@ -64,6 +64,11 @@ export class GameSound {
       if (isJackpot) this.cue(jackpotType === 'koatari' ? 'win' : 'bigWin');
       else if (this.reached) this.cue('lose'); // an ordinary miss needs no comment
     });
+    bridge.on('session:ended', () => {
+      this.reelsTurning = 0;
+      this.stopReels();
+      this.cue('chips', 10);
+    });
     bridge.on('mode:changed', ({ from, to }) => {
       if (from === GameState.PAYOUT && to === GameState.KAKUHEN) this.cue('alert'); // fever
     });

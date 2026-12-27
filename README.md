@@ -29,6 +29,28 @@ The game is drawn in the manner of nineteenth-century Japanese woodblock prints:
 - **Bottom bar, in every view:** Game, History, **Stats** (what you spent and what it is worth now), **Story** (how pachinko got here) and **Lab** (charts of your session).
 - **Top bar:** **← Start** goes back to the start screen and keeps your session. The Metaincognita button leaves for the rest of the casino.
 
+### Playing for Money
+
+You sit down with ¥10,000 of pretend money and pick what to leave with, or just practice. The start screen shows how that usually goes at Normal speed:
+
+| Leave with | Dial at 60% | Dial at 50% | Dial at 40% |
+|---|---|---|---|
+| ¥10,500 | 32% | 13% | 3% |
+| ¥11,000 | 24% | 7% | under 1% |
+| ¥12,000 | 14% | 2% | under 1% |
+
+Everyone else goes broke, if they play on until one or the other: usually three to seven hours of firing. You can go home at any time.
+
+These are estimates. Each comes from 3,000 simulated sessions that use the game's own lottery, fever and payout code. In place of falling balls they use the average return of the real board, measured by firing thousands of balls at each dial setting. Automated tests measure the board and play the sessions again. The figures assume the standard physics, not the sliders behind the D key.
+
+When you go home, the difference is divided in three:
+
+- **The exchange's cut:** ¥1.50 for every ball you bought.
+- **The machine's cut:** the balls that don't come back on average, for the dial settings you used, at ¥2.50 each. This is an estimate too.
+- **Your luck:** the rest.
+
+A session lives in the open page. Reloading starts a new one.
+
 ### Features
 
 - Real-time ball physics with configurable gravity (Slow / Normal / Fast)
@@ -175,13 +197,17 @@ src/
     PayoutSchedule.ts        Jackpot rounds and gate timing
 
   economy/
-    BallEconomy.ts           Ball tracking, purchasing, stats, localStorage
+    BallEconomy.ts           Ball tracking, purchasing, stats, the final reckoning
+    boardReturns.ts          What each dial setting brings back, measured
+    goals.ts                 The goals and their measured odds
 
   audio/
     casinoAudio.ts           The sounds, shared by every Metaincognita casino app
     GameSound.ts             Which sound each bridge event makes
 
   ui/                        DOM UI components
+    MoneyBar.ts              What you have, the goal, and Go home
+    SessionEnding.ts         The house's cut and your luck
     StatsColumn.ts           Stats panel (bankroll, spins, analysis)
     TopBar.ts                Hub exit, way back to the start screen, sound
     BottomBar.ts             Game, History, Stats, Story, Lab
@@ -210,13 +236,15 @@ src/
 
 ## How to Play
 
-1. **Set your power** — press right arrow to increase the launcher dial. The sweet spot is 40-70% (the stats panel will tell you).
-2. **Fire balls** — hold Space or click-drag the dial. Balls enter the pin field from the top and cascade through the pins. On a phone or tablet, use the Launcher panel under the board.
-3. **Hit the chakker** — balls that reach the red torii gate in the center trigger a lottery spin on the LCD. Each entry also awards 3 balls.
-4. **Watch the reels** — three 7-segment digits spin and stop. If two match, it's a REACH (suspense pause). If all three match — JACKPOT.
-5. **Payout mode** — on jackpot, the bottom gate opens for 10 rounds. Aim balls into it for 15 balls per entry.
-6. **Manage your bankroll** — buy more balls (¥1,000 per 250) or cash out at the exchange rate (¥2.5/ball), which goes back into your balance.
-7. **Watch the stats** — your actual jackpot rate, burn rate, and net P&L tell the real story.
+1. **Pick a goal**, or just practice, and sit down.
+2. **Set your power** — press right arrow to increase the launcher dial. The sweet spot is 40-70% (the stats panel will tell you).
+3. **Fire balls** — hold Space or click-drag the dial. Balls enter the pin field from the top and cascade through the pins. On a phone or tablet, use the Launcher panel under the board.
+4. **Hit the chakker** — balls that reach the red torii gate in the center trigger a lottery spin on the LCD. Each entry also awards 3 balls.
+5. **Watch the reels** — three 7-segment digits spin and stop. If two match, it's a REACH (suspense pause). If all three match — JACKPOT.
+6. **Payout mode** — on jackpot, the bottom gate opens for 10 rounds. Aim balls into it for 15 balls per entry.
+7. **Manage your bankroll** — buy more balls (¥1,000 per 250) or cash out at the exchange rate (¥2.5/ball), which goes back into your balance.
+8. **Watch the stats** — your actual jackpot rate, burn rate, and net P&L tell the real story.
+9. **Go home** — whenever you like. The last balls fall first, then you see how much was the house and how much was luck.
 
 ### Controls
 
@@ -333,7 +361,7 @@ Everyone involved — players, parlor operators, exchange shop owners, police, l
 
 You buy balls at ¥4 each. The exchange shop buys them back at roughly ¥2.5. That gap — ¥1.5 per ball, about 37% — is the house edge. It's baked into the economic structure and cannot be overcome through play technique. Even *pachi puro* (professional pachinko players) don't beat the math. They exploit information asymmetries — targeting newly installed machines with favorable settings, reading subtle nail adjustments, timing parlor promotional events — but the edge grinds against them constantly.
 
-In this simulator the board takes its cut as well. Jackpots and fever included, each ball fired returns roughly 0.45 to 0.85 balls in the long run, depending on the dial. Aiming well slows the loss; it never reverses it.
+In this simulator the board takes its cut as well. Jackpots and fever included, each ball fired returns roughly 0.40 to 0.97 balls in the long run, depending on the dial. Aiming well slows the loss; it never reverses it.
 
 ### History
 

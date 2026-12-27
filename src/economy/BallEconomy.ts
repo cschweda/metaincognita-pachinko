@@ -1,6 +1,6 @@
-import type { BallEconomyState, SessionStats } from '../types/economy';
+import type { BallEconomyState, SessionStats, SessionSummary } from '../types/economy';
 import {
-  BALL_EXCHANGE_YEN,
+  BALL_COST_YEN, BALL_EXCHANGE_YEN,
   PURCHASE_BATCH_SIZE, PURCHASE_BATCH_COST,
   STARTING_BALANCE_YEN,
 } from '../types/economy';
@@ -24,6 +24,7 @@ export class BallEconomy {
   private stats: SessionStats;
   private burnWindow: number[] = [];  // timestamps of recent ball losses for burn rate
   private winWindow: { time: number; balls: number }[] = [];
+  private expectedBallsBack = 0;      // sum of each fired ball's average return
   private expectedJackpots = 0;       // sum of each played spin's jackpot probability
 
   constructor() {
@@ -38,6 +39,7 @@ export class BallEconomy {
     };
 
     this.stats = {
+      yenBrought: STARTING_BALANCE_YEN,
       ballsPurchased: PURCHASE_BATCH_SIZE,
       yenSpent: PURCHASE_BATCH_COST,
       yenValue: 0,
@@ -69,11 +71,13 @@ export class BallEconomy {
 
   // ---- Ball operations ----
 
-  launch(): boolean {
+  /** `expectedReturn`: balls this one brings back on average, to tell the house's cut from luck. */
+  launch(expectedReturn = 0): boolean {
     if (this.state.ballsOwned <= 0) return false;
     this.state.ballsOwned--;
     this.state.ballsInPlay++;
     this.state.ballsLaunched++;
+    this.expectedBallsBack += expectedReturn;
     this.emitUpdate();
     return true;
   }
@@ -123,11 +127,42 @@ export class BallEconomy {
 
   /** How much virtual yen remains to spend. */
   getBalance(): number {
-    return STARTING_BALANCE_YEN - this.stats.yenSpent + this.stats.yenCashedOut;
+    return this.stats.yenBrought - this.stats.yenSpent + this.stats.yenCashedOut;
   }
 
   canPurchase(): boolean {
     return this.getBalance() >= PURCHASE_BATCH_COST;
+  }
+
+  /** Practice only: another ¥10,000 in your pocket. */
+  addMoney(): void {
+    this.stats.yenBrought += STARTING_BALANCE_YEN;
+    this.emitUpdate();
+  }
+
+  /** Everything you have: the balance, and the tray at what the exchange pays. */
+  getMoney(): number {
+    return this.getBalance() + Math.floor(this.state.ballsOwned * BALL_EXCHANGE_YEN);
+  }
+
+  /** The session as it stands, with the house's part told apart from luck. */
+  summary(): SessionSummary {
+    const { yenBrought, ballsPurchased, totalSpins, totalJackpots } = this.stats;
+    const { ballsLaunched } = this.state;
+    const left = this.getMoney();
+    const gapYen = -Math.round(ballsPurchased * (BALL_COST_YEN - BALL_EXCHANGE_YEN));
+    const boardYen = -Math.round((ballsLaunched - this.expectedBallsBack) * BALL_EXCHANGE_YEN);
+    return {
+      brought: yenBrought,
+      left,
+      ballsBought: ballsPurchased,
+      ballsLaunched,
+      spins: totalSpins,
+      jackpots: totalJackpots,
+      gapYen,
+      boardYen,
+      luckYen: left - yenBrought - gapYen - boardYen,
+    };
   }
 
   // ---- Cash out ----
@@ -248,9 +283,24 @@ export class BallEconomy {
     } catch { /* ignore */ }
   }
 
+  /** Tell the panels where things stand. */
+  announce(): void {
+    this.emitUpdate();
+  }
+
   private emitUpdate(): void {
     bridge.emit({ type: 'economy:updated', data: { ...this.state } });
     bridge.emit({ type: 'economy:ballsRemaining', data: { remaining: this.state.ballsOwned } });
+    bridge.emit({
+      type: 'money:updated',
+      data: {
+        money: this.getMoney(),
+        brought: this.stats.yenBrought,
+        ballsLaunched: this.state.ballsLaunched,
+        ballsInPlay: this.state.ballsInPlay,
+        broke: this.isExhausted() && !this.canPurchase(),
+      },
+    });
     if (this.isExhausted()) {
       bridge.emit({ type: 'economy:empty' });
     }
